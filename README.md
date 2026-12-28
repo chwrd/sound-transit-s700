@@ -16,7 +16,7 @@ Switch between fleet families and display suites in the toolbar (or click any be
 
 ### Series 1 — Kinkisharyo (`Original` / `E-Suite`)
 - **Original:** Monochrome amber Front (`128:16`), 2-digit Run # (`18:12`), Side (`128:16`), and Interior (`112:14`) LEDs (no overhead LCD or door LED bars)
-- **E-Suite (refurbished):** 4-stop Overhead LCD (`36:9`, with exit-side gray panel), title-case Interior LED (`128:16`), RGB-bullet Side (`128:16`) and Front (`144:20`) LEDs, 3-digit Run # (`24:12`), and 3-bar Door LEDs (`4:3`, blue closed / flashing blue opening / green open)
+- **E-Suite (refurbished):** 4-stop Overhead LCD (`36:9`, with exit-side gray panel), title-case Interior LED (`128:16`), RGB-bullet Side (`128:16`) and Front (`144:20`) LEDs, 3-digit Run # (`24:12`), and 3-bar Door LEDs (`4:3`, blue closed / flashing blue opening / green open / flashing red closing — closing color unverified)
 
 ### Platform PIMS (optional toggle)
 - **Station Platform PIMS (`32:9`):** Overhead arrival board with configurable alert severity (`info`, `warning`, `emergency`) and custom alert text in Sim mode.

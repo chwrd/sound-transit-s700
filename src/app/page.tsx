@@ -466,7 +466,7 @@ export default function HomePage() {
                   <div className="col-span-3 min-h-0 min-w-0">
                     <ScreenBezel
                       label="Door Jamb LEDs"
-                      subtitle="S700 Blue"
+                      subtitle="Blue / Green / Red"
                       aspectRatio="4 / 3"
                     >
                       <S2DoorIndicator
@@ -588,7 +588,7 @@ export default function HomePage() {
                   <div className="col-span-3 min-h-0 min-w-0">
                     <ScreenBezel
                       label="E-Suite Door LEDs"
-                      subtitle="3-Bar Blue/Green"
+                      subtitle="3-Bar Blue / Green / Red"
                       aspectRatio="4 / 3"
                     >
                       <S1ESuiteDoorIndicator
