@@ -1,0 +1,329 @@
+{
+  "40_99914": {
+    "stopId": "40_99914",
+    "shortDisplayName": "Angle Lake",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "rapidride-a", "label": "A Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "angle-lake-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "South King County",
+    "notes": "1 Line southern terminus; elevated center platform."
+  },
+  "40_99913": {
+    "stopId": "40_99913",
+    "shortDisplayName": "SeaTac/Airport",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "sea-airport", "label": "SEA Airport", "mode": "airport", "color": "#003366" },
+      { "id": "rapidride-a", "label": "A Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "st-express-560", "label": "ST 560", "mode": "bus", "color": "#28813f" }
+    ],
+    "zone": "South King County",
+    "notes": "Skybridge access to Seattle-Tacoma International Airport."
+  },
+  "40_99912": {
+    "stopId": "40_99912",
+    "shortDisplayName": "Tukwila Int'l Blvd",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "rapidride-a", "label": "A Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "rapidride-f", "label": "F Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "tukwila-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "South King County"
+  },
+  "40_99911": {
+    "stopId": "40_99911",
+    "shortDisplayName": "Rainier Beach",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-7", "label": "KC 7", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-106", "label": "KC 106", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Rainier Valley"
+  },
+  "40_99910": {
+    "stopId": "40_99910",
+    "shortDisplayName": "Othello",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-36", "label": "KC 36", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-106", "label": "KC 106", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Rainier Valley"
+  },
+  "40_99909": {
+    "stopId": "40_99909",
+    "shortDisplayName": "Columbia City",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-50", "label": "KC 50", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Rainier Valley"
+  },
+  "40_99908": {
+    "stopId": "40_99908",
+    "shortDisplayName": "Mount Baker",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "metro-7", "label": "KC 7", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-48", "label": "KC 48", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Rainier Valley"
+  },
+  "40_99907": {
+    "stopId": "40_99907",
+    "shortDisplayName": "Beacon Hill",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-36", "label": "KC 36", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-60", "label": "KC 60", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Seattle Central"
+  },
+  "40_99906": {
+    "stopId": "40_99906",
+    "shortDisplayName": "SODO",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "metro-21", "label": "KC 21", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-50", "label": "KC 50", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Seattle Central"
+  },
+  "40_99905": {
+    "stopId": "40_99905",
+    "shortDisplayName": "Stadium",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-50", "label": "KC 50", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Seattle Central",
+    "notes": "Access to Lumen Field and T-Mobile Park."
+  },
+  "40_99904": {
+    "stopId": "40_99904",
+    "shortDisplayName": "Int'l District",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "sounder-s", "label": "S Line", "mode": "rail", "color": "#005a8b" },
+      { "id": "sounder-n", "label": "N Line", "mode": "rail", "color": "#005a8b" },
+      { "id": "streetcar-fh", "label": "FHSC", "mode": "streetcar", "color": "#e35205" },
+      { "id": "amtrak", "label": "King St Sta", "mode": "rail", "color": "#1e3a8a" }
+    ],
+    "zone": "Downtown Seattle",
+    "notes": "Transfer hub for Sounder rail, Amtrak, and First Hill Streetcar."
+  },
+  "40_99903": {
+    "stopId": "40_99903",
+    "shortDisplayName": "Pioneer Square",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "wsf-colman", "label": "Ferries", "mode": "ferry", "color": "#007a5e" },
+      { "id": "rapidride-c", "label": "C Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "rapidride-d", "label": "D Line", "mode": "bus", "color": "#d6083b" }
+    ],
+    "zone": "Downtown Seattle",
+    "notes": "Walk to Colman Dock for Washington State Ferries."
+  },
+  "40_99902": {
+    "stopId": "40_99902",
+    "shortDisplayName": "Symphony",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "rapidride-c", "label": "C Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "rapidride-e", "label": "E Line", "mode": "bus", "color": "#d6083b" }
+    ],
+    "zone": "Downtown Seattle",
+    "notes": "Formerly University Street Station."
+  },
+  "40_99901": {
+    "stopId": "40_99901",
+    "shortDisplayName": "Westlake",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "monorail", "label": "Monorail", "mode": "rail", "color": "#4f46e5" },
+      { "id": "streetcar-slu", "label": "SLU", "mode": "streetcar", "color": "#e35205" },
+      { "id": "rapidride-e", "label": "E Line", "mode": "bus", "color": "#d6083b" }
+    ],
+    "zone": "Downtown Seattle",
+    "notes": "Connects to Seattle Center Monorail and South Lake Union Streetcar."
+  },
+  "40_99603": {
+    "stopId": "40_99603",
+    "shortDisplayName": "Capitol Hill",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "streetcar-fh", "label": "FHSC", "mode": "streetcar", "color": "#e35205" },
+      { "id": "metro-8", "label": "KC 8", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-49", "label": "KC 49", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "North Seattle"
+  },
+  "40_99604": {
+    "stopId": "40_99604",
+    "shortDisplayName": "Univ of Washington",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-43", "label": "KC 43", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-48", "label": "KC 48", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "North Seattle",
+    "notes": "Husky Stadium and UW Medical Center."
+  },
+  "40_99605": {
+    "stopId": "40_99605",
+    "shortDisplayName": "U District",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-44", "label": "KC 44", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-67", "label": "KC 67", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "North Seattle"
+  },
+  "40_99606": {
+    "stopId": "40_99606",
+    "shortDisplayName": "Roosevelt",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-62", "label": "KC 62", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-67", "label": "KC 67", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "North Seattle"
+  },
+  "40_99607": {
+    "stopId": "40_99607",
+    "shortDisplayName": "Northgate",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-40", "label": "KC 40", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-322", "label": "KC 322", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "northgate-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "North Seattle"
+  },
+  "40_99608": {
+    "stopId": "40_99608",
+    "shortDisplayName": "Shoreline S/148th",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-331", "label": "KC 331", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "shoreline-s-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Shoreline"
+  },
+  "40_99609": {
+    "stopId": "40_99609",
+    "shortDisplayName": "Shoreline N/185th",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-331", "label": "KC 331", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "shoreline-n-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Shoreline"
+  },
+  "40_99610": {
+    "stopId": "40_99610",
+    "shortDisplayName": "Mountlake Terrace",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "ct-112", "label": "CT 112", "mode": "bus", "color": "#0284c7" },
+      { "id": "mlt-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Snohomish County"
+  },
+  "40_99611": {
+    "stopId": "40_99611",
+    "shortDisplayName": "Lynnwood City Ctr",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "ct-swift-orange", "label": "Swift Orange", "mode": "bus", "color": "#ea580c" },
+      { "id": "st-express-512", "label": "ST 512", "mode": "bus", "color": "#28813f" },
+      { "id": "lynnwood-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Snohomish County",
+    "notes": "1 Line northern terminus."
+  },
+  "40_99501": {
+    "stopId": "40_99501",
+    "shortDisplayName": "South Bellevue",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "st-express-550", "label": "ST 550", "mode": "bus", "color": "#28813f" },
+      { "id": "s-bellevue-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Eastside",
+    "notes": "2 Line western/southern terminus."
+  },
+  "40_99502": {
+    "stopId": "40_99502",
+    "shortDisplayName": "East Main",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "metro-240", "label": "KC 240", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Eastside"
+  },
+  "40_99503": {
+    "stopId": "40_99503",
+    "shortDisplayName": "Bellevue Downtown",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "rapidride-b", "label": "B Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "st-express-535", "label": "ST 535", "mode": "bus", "color": "#28813f" },
+      { "id": "st-express-550", "label": "ST 550", "mode": "bus", "color": "#28813f" }
+    ],
+    "zone": "Eastside"
+  },
+  "40_99504": {
+    "stopId": "40_99504",
+    "shortDisplayName": "Wilburton",
+    "doorSide": { "NB": "right", "SB": "left" },
+    "transfers": [
+      { "id": "metro-271", "label": "KC 271", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Eastside"
+  },
+  "40_99505": {
+    "stopId": "40_99505",
+    "shortDisplayName": "Spring District",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-226", "label": "KC 226", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Eastside"
+  },
+  "40_99506": {
+    "stopId": "40_99506",
+    "shortDisplayName": "BelRed",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-226", "label": "KC 226", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "belred-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Eastside"
+  },
+  "40_99507": {
+    "stopId": "40_99507",
+    "shortDisplayName": "Overlake Village",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-245", "label": "KC 245", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Eastside"
+  },
+  "40_99508": {
+    "stopId": "40_99508",
+    "shortDisplayName": "Redmond Tech",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "rapidride-b", "label": "B Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "st-express-542", "label": "ST 542", "mode": "bus", "color": "#28813f" },
+      { "id": "st-express-545", "label": "ST 545", "mode": "bus", "color": "#28813f" },
+      { "id": "redmond-tech-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Eastside",
+    "notes": "2 Line eastern terminus."
+  }
+}

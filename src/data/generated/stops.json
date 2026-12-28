@@ -1,0 +1,250 @@
+[
+  {
+    "id": "40_99914",
+    "name": "Angle Lake",
+    "lat": 47.42246,
+    "lon": -122.29779,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 1, "SB": 23 } }
+  },
+  {
+    "id": "40_99913",
+    "name": "SeaTac/Airport",
+    "lat": 47.44462,
+    "lon": -122.29699,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 2, "SB": 22 } }
+  },
+  {
+    "id": "40_99912",
+    "name": "Tukwila International Boulevard",
+    "lat": 47.46427,
+    "lon": -122.28836,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 3, "SB": 21 } }
+  },
+  {
+    "id": "40_99911",
+    "name": "Rainier Beach",
+    "lat": 47.52236,
+    "lon": -122.27939,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 4, "SB": 20 } }
+  },
+  {
+    "id": "40_99910",
+    "name": "Othello",
+    "lat": 47.53751,
+    "lon": -122.28157,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 5, "SB": 19 } }
+  },
+  {
+    "id": "40_99909",
+    "name": "Columbia City",
+    "lat": 47.55889,
+    "lon": -122.29258,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 6, "SB": 18 } }
+  },
+  {
+    "id": "40_99908",
+    "name": "Mount Baker",
+    "lat": 47.57644,
+    "lon": -122.29777,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 7, "SB": 17 } }
+  },
+  {
+    "id": "40_99907",
+    "name": "Beacon Hill",
+    "lat": 47.57921,
+    "lon": -122.31135,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 8, "SB": 16 } }
+  },
+  {
+    "id": "40_99906",
+    "name": "SODO",
+    "lat": 47.57995,
+    "lon": -122.32752,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 9, "SB": 15 } }
+  },
+  {
+    "id": "40_99905",
+    "name": "Stadium",
+    "lat": 47.59184,
+    "lon": -122.32732,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 10, "SB": 14 } }
+  },
+  {
+    "id": "40_99904",
+    "name": "International District/Chinatown",
+    "lat": 47.59843,
+    "lon": -122.32797,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 11, "SB": 13 } }
+  },
+  {
+    "id": "40_99903",
+    "name": "Pioneer Square",
+    "lat": 47.60215,
+    "lon": -122.33158,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 12, "SB": 12 } }
+  },
+  {
+    "id": "40_99902",
+    "name": "Symphony",
+    "lat": 47.60711,
+    "lon": -122.33575,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 13, "SB": 11 } }
+  },
+  {
+    "id": "40_99901",
+    "name": "Westlake",
+    "lat": 47.61139,
+    "lon": -122.33745,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 14, "SB": 10 } }
+  },
+  {
+    "id": "40_99603",
+    "name": "Capitol Hill",
+    "lat": 47.61963,
+    "lon": -122.32046,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 15, "SB": 9 } }
+  },
+  {
+    "id": "40_99604",
+    "name": "University of Washington",
+    "lat": 47.64968,
+    "lon": -122.30375,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 16, "SB": 8 } }
+  },
+  {
+    "id": "40_99605",
+    "name": "U District",
+    "lat": 47.66041,
+    "lon": -122.31438,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 17, "SB": 7 } }
+  },
+  {
+    "id": "40_99606",
+    "name": "Roosevelt",
+    "lat": 47.67638,
+    "lon": -122.31778,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 18, "SB": 6 } }
+  },
+  {
+    "id": "40_99607",
+    "name": "Northgate",
+    "lat": 47.70251,
+    "lon": -122.3282,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 19, "SB": 5 } }
+  },
+  {
+    "id": "40_99608",
+    "name": "Shoreline South/148th",
+    "lat": 47.73665,
+    "lon": -122.32844,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 20, "SB": 4 } }
+  },
+  {
+    "id": "40_99609",
+    "name": "Shoreline North/185th",
+    "lat": 47.76238,
+    "lon": -122.32372,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 21, "SB": 3 } }
+  },
+  {
+    "id": "40_99610",
+    "name": "Mountlake Terrace",
+    "lat": 47.78529,
+    "lon": -122.31197,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 22, "SB": 2 } }
+  },
+  {
+    "id": "40_99611",
+    "name": "Lynnwood City Center",
+    "lat": 47.81398,
+    "lon": -122.29743,
+    "lineIds": ["1"],
+    "sequences": { "1": { "NB": 23, "SB": 1 } }
+  },
+  {
+    "id": "40_99501",
+    "name": "South Bellevue",
+    "lat": 47.57941,
+    "lon": -122.19236,
+    "lineIds": ["2"],
+    "sequences": { "2": { "NB": 1, "SB": 8 } }
+  },
+  {
+    "id": "40_99502",
+    "name": "East Main",
+    "lat": 47.6098,
+    "lon": -122.18697,
+    "lineIds": ["2"],
+    "sequences": { "2": { "NB": 2, "SB": 7 } }
+  },
+  {
+    "id": "40_99503",
+    "name": "Bellevue Downtown",
+    "lat": 47.61614,
+    "lon": -122.18864,
+    "lineIds": ["2"],
+    "sequences": { "2": { "NB": 3, "SB": 6 } }
+  },
+  {
+    "id": "40_99504",
+    "name": "Wilburton",
+    "lat": 47.61635,
+    "lon": -122.17822,
+    "lineIds": ["2"],
+    "sequences": { "2": { "NB": 4, "SB": 5 } }
+  },
+  {
+    "id": "40_99505",
+    "name": "Spring District",
+    "lat": 47.62483,
+    "lon": -122.16424,
+    "lineIds": ["2"],
+    "sequences": { "2": { "NB": 5, "SB": 4 } }
+  },
+  {
+    "id": "40_99506",
+    "name": "BelRed",
+    "lat": 47.62472,
+    "lon": -122.14228,
+    "lineIds": ["2"],
+    "sequences": { "2": { "NB": 6, "SB": 3 } }
+  },
+  {
+    "id": "40_99507",
+    "name": "Overlake Village",
+    "lat": 47.63051,
+    "lon": -122.1325,
+    "lineIds": ["2"],
+    "sequences": { "2": { "NB": 7, "SB": 2 } }
+  },
+  {
+    "id": "40_99508",
+    "name": "Redmond Technology",
+    "lat": 47.64319,
+    "lon": -122.13615,
+    "lineIds": ["2"],
+    "sequences": { "2": { "NB": 8, "SB": 1 } }
+  }
+]
