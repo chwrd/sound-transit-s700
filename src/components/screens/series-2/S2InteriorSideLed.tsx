@@ -25,7 +25,7 @@ export function S2InteriorSideLed({
   bloom = true,
   className = '',
 }: BaseLedScreenProps) {
-  const stopText = useMemo(() => {
+  const { primaryText, secondaryText } = useMemo(() => {
     const targetId =
       snapshot.phase === 'STOPPED_AT'
         ? snapshot.currentStopId
@@ -37,18 +37,36 @@ export function S2InteriorSideLed({
       etaMatch?.stopName ||
       snapshot.headsign;
 
-    return cleanStopName(rawName).toUpperCase();
-  }, [snapshot.phase, snapshot.currentStopId, snapshot.nextStopId, snapshot.etas, snapshot.headsign]);
+    const clean = cleanStopName(rawName).toUpperCase();
+    const doorMsg =
+      snapshot.doorSide === 'left'
+        ? 'DOORS OPEN LEFT'
+        : snapshot.doorSide === 'right'
+          ? 'DOORS OPEN RIGHT'
+          : snapshot.doorSide === 'both'
+            ? 'DOORS OPEN BOTH SIDES'
+            : clean;
 
-  // UNVERIFIED: approximate visual grid dimensions (96x11)
+    if (snapshot.phase === 'STOPPED_AT') {
+      return { primaryText: clean, secondaryText: doorMsg };
+    }
+    if (snapshot.phase === 'INCOMING_AT') {
+      return { primaryText: `ARRIVING: ${clean}`, secondaryText: doorMsg };
+    }
+    return { primaryText: `NEXT: ${clean}`, secondaryText: clean };
+  }, [snapshot.phase, snapshot.currentStopId, snapshot.nextStopId, snapshot.etas, snapshot.headsign, snapshot.doorSide]);
+
+  // UNVERIFIED: approximate visual grid dimensions (96x11) and exact alternation cadence
   const renderFrame = useCallback(
     (buffer: Uint32Array, cols: number, rows: number, tick: number) => {
       const y = Math.floor((rows - GLYPH_HEIGHT) / 2);
+      const showSecondary = Math.floor(tick / 48) % 2 === 1;
+      const text = showSecondary ? secondaryText : primaryText;
       drawScrollingTextToBuffer(
         buffer,
         cols,
         rows,
-        stopText,
+        text,
         y,
         AMBER_LED_PALETTE.primaryPacked,
         2,
@@ -58,7 +76,7 @@ export function S2InteriorSideLed({
         20
       );
     },
-    [stopText]
+    [primaryText, secondaryText]
   );
 
   return (
@@ -69,7 +87,7 @@ export function S2InteriorSideLed({
         bloom={bloom}
         renderFrame={renderFrame}
         ticksPerSecond={12}
-        ariaLabel={`Interior side-wall LED showing ${stopText}`}
+        ariaLabel={`Interior side-wall LED showing ${primaryText}`}
       />
     </div>
   );

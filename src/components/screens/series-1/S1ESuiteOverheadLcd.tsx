@@ -4,7 +4,9 @@ import React, { useMemo } from 'react';
 import type { S1OverheadLcdProps } from '@/lib/types';
 
 // UNVERIFIED: official LCD resolution, exact font family, and line bar tint hex codes not confirmed.
-// UNVERIFIED: populated right-panel content not observed in Nov 2026 launch photos (blank solid light-gray box).
+// Behavior verified (Seattle Transit Blog, Nov 25, 2026): the right-hand gray panel updates
+// to show the exit side when the train approaches a station.
+// UNVERIFIED: exact graphic/wording of the populated exit-side arrow inside the gray box.
 const LINE_BAR_COLOR = {
   '1': '#7bc48f',
   '2': '#6ec2e6',
@@ -180,14 +182,60 @@ export function S1ESuiteOverheadLcd({
           </div>
         </div>
 
-        {/* Right ~30%: solid light-gray panel (blank in all Nov 2026 launch photos) */}
+        {/* Right ~30%: solid light-gray panel — updates to show exit side approaching/stopped */}
         <div
-          className="h-full w-[30%] shrink-0"
+          className="flex h-full w-[30%] shrink-0 items-center justify-center px-[2cqw]"
           style={{
             background:
               'linear-gradient(135deg, #dfe4ea 0%, #d5dbe2 55%, #ccd3db 100%)',
           }}
-        />
+        >
+          {(snapshot.phase === 'INCOMING_AT' || snapshot.phase === 'STOPPED_AT') &&
+          snapshot.doorSide !== 'none' ? (
+            <div className="flex flex-col items-center justify-center text-center text-[#1f2937]">
+              <div className="flex items-center justify-center" style={{ gap: '1.2cqw' }}>
+                {(snapshot.doorSide === 'left' || snapshot.doorSide === 'both') && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ width: '24cqh', height: '24cqh' }}
+                    aria-hidden="true"
+                  >
+                    <path d="M19 12H5" />
+                    <path d="M11 6l-6 6 6 6" />
+                  </svg>
+                )}
+                {(snapshot.doorSide === 'right' || snapshot.doorSide === 'both') && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ width: '24cqh', height: '24cqh' }}
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="M13 6l6 6-6 6" />
+                  </svg>
+                )}
+              </div>
+              <span
+                className="font-semibold uppercase tracking-wide leading-none"
+                style={{ fontSize: '12cqh', marginTop: '4cqh' }}
+              >
+                {snapshot.doorSide === 'both'
+                  ? 'Exit both sides'
+                  : `Exit ${snapshot.doorSide}`}
+              </span>
+            </div>
+          ) : null}
+        </div>
 
         {/* Subtle dome security camera silhouette cue centered beneath bottom edge */}
         <svg

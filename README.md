@@ -12,18 +12,18 @@ Switch between fleet families and display suites in the toolbar (or click any be
 - **Overhead LCD (`36:9`):** `PIMS` (jelly-bean 3-stop) or `Classic` (4-stop)
 - **Interior Side-Wall LED (`96:14`)** and **Side Exterior LED (`128:16`)**
 - **Front Exterior LED (`144:24`)** with leading (amber) / trailing (red) cab marker bars
-- **Run # LED (`24:12`, 3-digit)** and **Door Jamb LEDs (`4:3`, S700 blue)**
+- **Run # LED (`24:12`, 3-digit)** and **Door Jamb LEDs (`4:3`, blue closed / flashing green opening / green open / flashing red closing)**
 
 ### Series 1 — Kinkisharyo (`Original` / `E-Suite`)
 - **Original:** Monochrome amber Front (`128:16`), 2-digit Run # (`18:12`), Side (`128:16`), and Interior (`112:14`) LEDs (no overhead LCD or door LED bars)
-- **E-Suite (refurbished):** 4-stop Overhead LCD (`36:9`), title-case Interior LED (`128:16`), RGB-bullet Side (`128:16`) and Front (`144:20`) LEDs, 3-digit Run # (`24:12`), and 3-bar Door LEDs (`4:3`)
+- **E-Suite (refurbished):** 4-stop Overhead LCD (`36:9`, with exit-side gray panel), title-case Interior LED (`128:16`), RGB-bullet Side (`128:16`) and Front (`144:20`) LEDs, 3-digit Run # (`24:12`), and 3-bar Door LEDs (`4:3`, blue closed / flashing blue opening / green open)
 
 ### Platform PIMS (optional toggle)
 - **Station Platform PIMS (`32:9`):** Overhead arrival board with configurable alert severity (`info`, `warning`, `emergency`) and custom alert text in Sim mode.
 
 ## Modes
 
-- **Sim Mode (default):** Runs locally with seeded Link 1 Line (`034`, `005`, `054`) and 2 Line (`036`, `053`, `065`) trains and no API key required. The collapsible **Debug** drawer exposes playback/speed, stop scrub, direction toggle, phase override, delay offset, Run #, cab markers (S700 only), LED bloom, door state/side (when equipped), and platform alerts.
+- **Sim Mode (default):** Runs locally with seeded Link 1 Line (`034`, `005`, `054`) and 2 Line (`036`, `053`, `065`) trains and no API key required. Stops automatically cycle doors through `opening → open → closing → closed`. The collapsible **Debug** drawer exposes playback/speed, stop scrub, direction toggle, phase override, delay offset, Run #, cab markers (S700 only), LED bloom, door state/side (when equipped), and platform alerts.
 - **Live Mode:** Polls server-side API routes every 12 seconds for OneBusAway Puget Sound telemetry and Sound Transit GTFS-RT alerts, auto-selecting Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle IDs when inferable.
 
 ## Getting Started
@@ -45,7 +45,9 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `pnpm build` | Create an optimized production build |
 | `pnpm start` | Start the production server |
 | `pnpm lint` | Run ESLint |
-| `pnpm exec tsc --noEmit` | Run TypeScript typechecking |
+| `pnpm typecheck` | Run TypeScript typechecking |
+| `pnpm test` | Run the Vitest suite once |
+| `pnpm test:watch` | Run Vitest in watch mode |
 | `node --experimental-strip-types scripts/sync-gtfs.ts` | Refresh generated GTFS route and stop JSON files (Node 22.6+, zero external deps) |
 
 ## Environment Variables (Live Mode)
@@ -104,4 +106,4 @@ src/
 ## Notes
 
 - Generated route data covers **39 total stops** across the **1 Line** (27 stops: Federal Way Downtown – Lynnwood City Center) and **2 Line** (26 stops: Downtown Redmond – Lynnwood City Center), including **14 shared spine stops** (with Pinehurst infill at NE 130th St).
-- No automated test suite is currently configured.
+- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, API routes, hooks, and `ScreenBezel`.

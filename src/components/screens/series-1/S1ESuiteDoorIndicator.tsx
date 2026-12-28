@@ -3,9 +3,12 @@
 import React from 'react';
 import type { DoorIndicatorProps, DoorState } from '@/lib/types';
 
-// UNVERIFIED: exact door-LED flash/transition timing during opening and closing is not confirmed from static photos.
 // Matches 3-bar E-Suite doorway indicator (1 horizontal overhead bar + 2 vertical jamb bars) per
-// stb-esuite-IMG_5674-2.jpg, stb-esuite-IMG_5675.jpg, wm-s1-refurb-01.jpg, wm-s1-refurb-02.jpg.
+// Seattle Transit Blog (Nov 25, 2026) & stb-esuite-IMG_5674-2.jpg / IMG_5675.jpg / wm-s1-refurb-01/02.jpg:
+// - Closed/idle: solid blue
+// - Opening soon ("when the door will open soon"): flashing blue
+// - Fully open: solid green
+// UNVERIFIED: closing flash color/frequency not explicitly stated in the Nov 2026 STB report.
 
 function resolveDoorState(
   explicitState: DoorState | undefined,
@@ -28,27 +31,34 @@ export function S1ESuiteDoorIndicator({
     snapshot.doorsOpen
   );
 
-  const isGreen = effectiveState === 'open' || effectiveState === 'opening';
+  const isOpen = effectiveState === 'open';
+  const isOpening = effectiveState === 'opening';
   const isClosing = effectiveState === 'closing';
-  const isPulse = effectiveState === 'opening' || effectiveState === 'closing';
+  const isPulse = isOpening || isClosing;
 
-  const coreColor = isGreen
+  const coreColor = isOpen
     ? '#4ade80'
     : isClosing
-      ? '#f59e0b'
+      ? '#ef4444'
       : '#3b82f6';
-  const glowColor = isGreen
+  const glowColor = isOpen
     ? 'rgba(34, 197, 94, 0.72)'
     : isClosing
-      ? 'rgba(245, 158, 11, 0.72)'
+      ? 'rgba(239, 68, 68, 0.72)'
       : 'rgba(59, 130, 246, 0.72)';
-  const softWash = isGreen
+  const softWash = isOpen
     ? 'rgba(34, 197, 94, 0.2)'
     : isClosing
-      ? 'rgba(245, 158, 11, 0.16)'
+      ? 'rgba(239, 68, 68, 0.16)'
       : 'rgba(59, 130, 246, 0.2)';
 
-  const stateLabel = effectiveState.toUpperCase();
+  const stateLabel = isOpen
+    ? 'OPEN · GREEN'
+    : isOpening
+      ? 'OPENING · BLUE'
+      : isClosing
+        ? 'CLOSING'
+        : 'CLOSED · BLUE';
 
   return (
     <div

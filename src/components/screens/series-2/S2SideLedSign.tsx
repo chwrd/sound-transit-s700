@@ -11,7 +11,12 @@ import {
 } from '@/components/screens/shared';
 
 function cleanHeadsign(headsign: string): string {
-  return headsign.replace(/\s+Station$/i, '').trim().toUpperCase();
+  const upper = headsign.replace(/\s+Station$/i, '').trim().toUpperCase();
+  if (upper === 'FEDERAL WAY DOWNTOWN') return 'FEDERAL WAY';
+  if (upper === 'DOWNTOWN REDMOND') return 'DTWN REDMOND';
+  if (upper === 'LYNNWOOD CITY CENTER') return 'LYNNWOOD';
+  if (upper === 'INTERNATIONAL DISTRICT/CHINATOWN') return 'ID/CHINATOWN';
+  return upper;
 }
 
 /**
@@ -30,8 +35,9 @@ export function S2SideLedSign({
     () => cleanHeadsign(snapshot.headsign),
     [snapshot.headsign]
   );
+  const lineLabel = `${snapshot.lineId} LINE`;
 
-  // UNVERIFIED: approximate visual grid dimensions (96x14) and line-square format
+  // UNVERIFIED: approximate visual grid dimensions (96x14), line-square, and cycling cadence
   const renderFrame = useCallback(
     (buffer: Uint32Array, cols: number, rows: number, tick: number) => {
       const squareSize = 12;
@@ -48,11 +54,13 @@ export function S2SideLedSign({
       );
 
       const textY = Math.floor((rows - GLYPH_HEIGHT) / 2);
+      const showLine = Math.floor(tick / 48) % 2 === 1;
+      const text = showLine ? lineLabel : destination;
       drawScrollingTextToBuffer(
         buffer,
         cols,
         rows,
-        destination,
+        text,
         textY,
         AMBER_LED_PALETTE.primaryPacked,
         squareSize + 4,
@@ -62,7 +70,7 @@ export function S2SideLedSign({
         22
       );
     },
-    [snapshot.lineId, destination]
+    [snapshot.lineId, destination, lineLabel]
   );
 
   return (

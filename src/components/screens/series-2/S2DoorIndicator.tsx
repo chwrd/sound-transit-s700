@@ -4,12 +4,15 @@ import React from 'react';
 import type { DoorIndicatorProps } from '@/lib/types';
 
 /**
- * Compact doorway schematic reflecting Siemens S700 vertical BLUE door-jamb
- * LED accent strips recessed inside left and right interior door frames.
- * References: wm-s700-symphony-2line.jpg, stb-2019-4-muAjCzF.jpg, wm-s70-interior-48099119191.jpg
+ * Compact doorway schematic reflecting Siemens S700 vertical door-jamb
+ * LED status strips recessed inside left and right interior door frames.
+ * Real-world sequence (Seattle Transit Blog):
+ * - Closed/idle: solid blue
+ * - Opening: flashing green
+ * - Fully open: solid green
+ * - Closing: flashing red (warning)
  *
- * UNVERIFIED: exact color/flash transitions during door opening, open-hold,
- * and closing states were not directly observed in static S700 reference photos.
+ * UNVERIFIED: exact flash frequency (Hz) was not measured from video.
  */
 export function S2DoorIndicator({
   snapshot,
@@ -18,47 +21,63 @@ export function S2DoorIndicator({
 }: DoorIndicatorProps) {
   const effectiveState =
     doorState ?? snapshot.doorState ?? (snapshot.doorsOpen ? 'open' : 'closed');
-  const isOpen = effectiveState === 'open' || effectiveState === 'opening';
+  const isOpen = effectiveState === 'open';
+  const isOpening = effectiveState === 'opening';
   const isClosing = effectiveState === 'closing';
+  const doorOpenGeometry = isOpen || isOpening;
   const doorSideLabel =
     snapshot.doorSide === 'none'
       ? 'Doors'
       : `${snapshot.doorSide.charAt(0).toUpperCase()}${snapshot.doorSide.slice(1)} Doors`;
 
-  const stateLabel =
-    effectiveState === 'open'
-      ? 'Open'
-      : effectiveState === 'opening'
-        ? 'Opening'
-        : effectiveState === 'closing'
-          ? 'Closing'
-          : 'Closed';
+  const stateLabel = isOpen
+    ? 'Open'
+    : isOpening
+      ? 'Opening'
+      : isClosing
+        ? 'Closing'
+        : 'Closed';
 
-  // UNVERIFIED: static photos show blue jamb strips; subtle brightness/pulse used for transitions.
   const stripClass = isClosing
-    ? 'animate-pulse bg-[#60a5fa]'
-    : isOpen
-      ? 'bg-[#3b82f6]'
-      : 'bg-[#1d4ed8]/85';
+    ? 'animate-pulse bg-[#ef4444]'
+    : isOpening
+      ? 'animate-pulse bg-[#22c55e]'
+      : isOpen
+        ? 'bg-[#22c55e]'
+        : 'bg-[#2563eb]';
 
-  const stripGlow = isOpen
-    ? '0 0 12px rgba(59,130,246,0.9), 0 0 24px rgba(59,130,246,0.45)'
-    : isClosing
-      ? '0 0 14px rgba(96,165,250,0.95)'
-      : '0 0 8px rgba(37,99,235,0.55)';
+  const stripGlow = isClosing
+    ? '0 0 14px rgba(239,68,68,0.95), 0 0 26px rgba(239,68,68,0.5)'
+    : isOpening || isOpen
+      ? '0 0 14px rgba(34,197,94,0.95), 0 0 26px rgba(34,197,94,0.45)'
+      : '0 0 10px rgba(37,99,235,0.75)';
+
+  const stateTextClass = isClosing
+    ? 'text-rose-400'
+    : isOpening || isOpen
+      ? 'text-emerald-400'
+      : 'text-sky-300';
+
+  const subLabel = isClosing
+    ? 'Flashing red LEDs'
+    : isOpening
+      ? 'Flashing green LEDs'
+      : isOpen
+        ? 'Solid green LEDs'
+        : 'Solid blue LEDs';
 
   return (
     <div
       className={`flex h-full w-full items-center justify-center overflow-hidden bg-[#0c1118] text-slate-200 select-none ${className}`}
       style={{ padding: '8cqh 6cqw', gap: '6cqw' }}
     >
-      {/* Doorway frame schematic with 2 vertical blue door-jamb LED strips */}
+      {/* Doorway frame schematic with 2 vertical status LED jamb strips */}
       <div
         className="relative flex h-full items-stretch justify-between rounded-[4px] border border-slate-700/80 bg-[#151c26]"
         style={{ width: '44%', minWidth: '58px', padding: '6cqh 4%' }}
-        aria-label={`S700 blue door-jamb LED strips (${stateLabel})`}
+        aria-label={`S700 door-jamb LED strips (${stateLabel}: ${subLabel})`}
       >
-        {/* Left vertical blue jamb LED */}
+        {/* Left vertical jamb LED */}
         <div
           className={`h-full rounded-full transition-colors ${stripClass}`}
           style={{ width: '10%', minWidth: '4px', boxShadow: stripGlow }}
@@ -69,18 +88,18 @@ export function S2DoorIndicator({
           <div
             className="h-full flex-1 border-r border-slate-600/60 bg-slate-800/80 transition-transform duration-300"
             style={{
-              transform: isOpen ? 'translateX(-72%)' : 'translateX(0%)',
+              transform: doorOpenGeometry ? 'translateX(-72%)' : 'translateX(0%)',
             }}
           />
           <div
             className="h-full flex-1 border-l border-slate-600/60 bg-slate-800/80 transition-transform duration-300"
             style={{
-              transform: isOpen ? 'translateX(72%)' : 'translateX(0%)',
+              transform: doorOpenGeometry ? 'translateX(72%)' : 'translateX(0%)',
             }}
           />
         </div>
 
-        {/* Right vertical blue jamb LED */}
+        {/* Right vertical jamb LED */}
         <div
           className={`h-full rounded-full transition-colors ${stripClass}`}
           style={{ width: '10%', minWidth: '4px', boxShadow: stripGlow }}
@@ -96,7 +115,7 @@ export function S2DoorIndicator({
           {doorSideLabel}
         </span>
         <span
-          className="font-medium text-sky-300 truncate uppercase tracking-wide"
+          className={`font-medium truncate uppercase tracking-wide ${stateTextClass}`}
           style={{ fontSize: '13cqh', marginTop: '3cqh' }}
         >
           {stateLabel}
@@ -105,7 +124,7 @@ export function S2DoorIndicator({
           className="text-slate-400 truncate"
           style={{ fontSize: '10cqh', marginTop: '3cqh' }}
         >
-          Blue jamb LEDs
+          {subLabel}
         </span>
       </div>
     </div>

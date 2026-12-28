@@ -27,15 +27,25 @@ export function S1ESuiteInteriorLed({
   bloom = true,
   className = '',
 }: BaseLedScreenProps) {
+  const targetStopId =
+    snapshot.phase === 'STOPPED_AT'
+      ? snapshot.currentStopId
+      : snapshot.nextStopId || snapshot.currentStopId;
+  const targetEta =
+    snapshot.etas.find((e) => e.stopId === targetStopId) ?? snapshot.etas[0];
   const stopName =
-    snapshot.etas[0]?.shortDisplayName ??
-    snapshot.etas[0]?.stopName ??
-    snapshot.headsign;
+    targetEta?.shortDisplayName ?? targetEta?.stopName ?? snapshot.headsign;
 
-  const displayText = normalizeLedText(
+  const cleanStop = normalizeLedText(
     toTitleCaseFallback(stopName || 'Sound Transit'),
     true
   ).trim();
+  const displayText =
+    snapshot.phase === 'INCOMING_AT'
+      ? `Now arriving: ${cleanStop}`
+      : snapshot.phase === 'IN_TRANSIT_TO'
+        ? `Next stop: ${cleanStop}`
+        : cleanStop;
 
   const renderFrame = useCallback(
     (buffer: Uint32Array, cols: number, rows: number, tick: number) => {

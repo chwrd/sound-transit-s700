@@ -459,12 +459,17 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
   const autoDoorSide: DoorSide = targetMeta?.doorSide[currentState.direction] ?? 'right';
   const doorSide: DoorSide = doorSideOverride !== 'auto' ? doorSideOverride : autoDoorSide;
 
+  // Real-world automatic door-state cycle during STOPPED_AT: opening -> open -> closing
+  const autoDoorState: DoorState =
+    effectivePhase === 'STOPPED_AT'
+      ? progressRatio < 0.23
+        ? 'opening'
+        : progressRatio >= 0.77
+          ? 'closing'
+          : 'open'
+      : 'closed';
   const doorState: DoorState =
-    doorStateOverride !== 'auto'
-      ? doorStateOverride
-      : effectivePhase === 'STOPPED_AT'
-        ? 'open'
-        : 'closed';
+    doorStateOverride !== 'auto' ? doorStateOverride : autoDoorState;
   const doorsOpen = doorState === 'open' || doorState === 'opening';
 
   // Verified station metadata fields (never invent 3-digit codes)
