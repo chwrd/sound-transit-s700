@@ -2,7 +2,7 @@ import { NextResponse, connection } from 'next/server';
 import {
   apiResponseHeaders,
   fetchServiceAlertsSafe,
-} from '@/lib/oba';
+} from '@/lib/gtfsRt';
 import type { AlertsApiResponse } from '@/lib/types';
 
 export async function GET() {

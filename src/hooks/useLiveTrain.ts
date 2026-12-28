@@ -25,7 +25,6 @@ export interface UseLiveTrainResult {
   loading: boolean;
   error: string | null;
   statusCode: number | null;
-  isMissingApiKey: boolean;
   stale: boolean;
   updatedAt: string | null;
   refetch: () => void;
@@ -72,7 +71,7 @@ export function useLiveTrain({
           setError(
             payload?.error ??
               (res.status === 503
-                ? 'Live telemetry unavailable: OBA_API_KEY is not configured on the server.'
+                ? 'Live GTFS-RT telemetry is temporarily unavailable.'
                 : `Live feed returned HTTP ${res.status}.`),
           );
           setStale(Boolean(payload?.stale));
@@ -153,10 +152,6 @@ export function useLiveTrain({
     activeSnapshot?.vehicleId ?? activeSnapshot?.carNumber ?? null,
   );
 
-  const isMissingApiKey =
-    effectiveStatusCode === 503 ||
-    Boolean(effectiveError && /OBA_API_KEY|missing|not configured/i.test(effectiveError));
-
   return {
     trains,
     activeSnapshot,
@@ -164,7 +159,6 @@ export function useLiveTrain({
     loading: effectiveLoading,
     error: effectiveError,
     statusCode: effectiveStatusCode,
-    isMissingApiKey,
     stale,
     updatedAt,
     refetch: () => void fetchLive(),

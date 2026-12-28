@@ -51,7 +51,7 @@ export const SIM_TRAINS: SimTrainSeed[] = [
     vehicleId: 'S700-237B',
     lineId: '1',
     direction: 'NB',
-    startIndex: stopIdx('1', 'NB', '40_99901'), // Westlake (51 -> 50 -> 49)
+    startIndex: stopIdx('1', 'NB', 'C03'), // Westlake (51 -> 50 -> 49)
     startPhase: 'IN_TRANSIT_TO',
     label: 'Run 034 · NB (Westlake)',
   },
@@ -61,7 +61,7 @@ export const SIM_TRAINS: SimTrainSeed[] = [
     vehicleId: 'S700-254B',
     lineId: '1',
     direction: 'SB',
-    startIndex: stopIdx('1', 'SB', '40_99606'), // Roosevelt SB -> Federal Way Downtown
+    startIndex: stopIdx('1', 'SB', 'N09'), // Roosevelt SB -> Federal Way Downtown
     startPhase: 'INCOMING_AT',
     label: 'Run 005 · SB (Roosevelt)',
   },
@@ -71,7 +71,7 @@ export const SIM_TRAINS: SimTrainSeed[] = [
     vehicleId: 'S700-218A',
     lineId: '1',
     direction: 'SB',
-    startIndex: stopIdx('1', 'SB', '40_99603'), // Capitol Hill SB (48 >> 49 -> 50)
+    startIndex: stopIdx('1', 'SB', 'N03'), // Capitol Hill SB (48 >> 49 -> 50)
     startPhase: 'IN_TRANSIT_TO',
     label: 'Run 054 · SB (Capitol Hill)',
   },
@@ -81,7 +81,7 @@ export const SIM_TRAINS: SimTrainSeed[] = [
     vehicleId: 'S700-259B',
     lineId: '2',
     direction: 'NB',
-    startIndex: stopIdx('2', 'NB', '40_99509'), // Marymoor Village NB (65 >> 64 -> 63)
+    startIndex: stopIdx('2', 'NB', 'E29'), // Marymoor Village NB (65 >> 64 -> 63)
     startPhase: 'IN_TRANSIT_TO',
     label: 'Run 036 · NB (Marymoor Village)',
   },
@@ -91,7 +91,7 @@ export const SIM_TRAINS: SimTrainSeed[] = [
     vehicleId: 'S700-221A',
     lineId: '2',
     direction: 'SB',
-    startIndex: stopIdx('2', 'SB', '40_99901'), // Westlake SB (49 >> 50 -> 51)
+    startIndex: stopIdx('2', 'SB', 'C03'), // Westlake SB (49 >> 50 -> 51)
     startPhase: 'INCOMING_AT',
     label: 'Run 053 · SB (Westlake)',
   },
@@ -101,7 +101,7 @@ export const SIM_TRAINS: SimTrainSeed[] = [
     vehicleId: 'S700-241B',
     lineId: '2',
     direction: 'SB',
-    startIndex: stopIdx('2', 'SB', '40_99503'), // Bellevue Downtown SB -> Downtown Redmond
+    startIndex: stopIdx('2', 'SB', 'E15'), // Bellevue Downtown SB -> Downtown Redmond
     startPhase: 'STOPPED_AT',
     label: 'Run 065 · SB (Bellevue Downtown)',
   },
@@ -484,7 +484,7 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
   const servesAirport =
     activeSeed.lineId === '1' &&
     currentState.direction === 'SB' &&
-    (targetMeta?.servesAirport === true || clampedIndex <= stopIds.indexOf('40_99913'));
+    (targetMeta?.servesAirport === true || clampedIndex <= stopIds.indexOf('C37'));
 
   const alerts: ServiceAlert[] = useMemo(() => {
     if (!alertEnabled) return [];

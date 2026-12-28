@@ -58,6 +58,8 @@ export interface EtaEntry {
   etaMinutes: number;
   arrivalTimeIso?: string;
   scheduled?: boolean;
+  isPredicted?: boolean;
+  delaySeconds?: number;
   doorSide?: DoorSide;
 }
 
@@ -100,6 +102,7 @@ export interface TrainSnapshot {
   doorsOpen: boolean;
   doorState?: DoorState;
   etas: EtaEntry[];
+  upcomingStops?: EtaEntry[];
   alerts: ServiceAlert[];
   transfers: TransferBadge[];
   speedMph?: number;

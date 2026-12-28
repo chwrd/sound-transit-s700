@@ -2,6 +2,7 @@
  * Syncs Sound Transit standalone rail GTFS data into:
  * - src/data/generated/routes.json
  * - src/data/generated/stops.json
+ * - src/data/generated/gtfsLookup.json
  *
  * Uses Sound Transit's standalone rail GTFS feed:
  *   https://www.soundtransit.org/GTFS-rail/40_gtfs.zip
@@ -153,6 +154,9 @@ function normalizeHex(color: string | undefined, fallback: string): string {
 }
 
 function detectLineId(route: CsvRow): LineId | null {
+  // Exclude replacement shuttle buses (route_type 3)
+  if ((route.route_type ?? '').trim() === '3') return null;
+
   const routeId = (route.route_id ?? '').toLowerCase();
   const shortName = (route.route_short_name ?? '').toLowerCase();
   const longName = (route.route_long_name ?? '').toLowerCase();
@@ -164,6 +168,7 @@ function detectLineId(route: CsvRow): LineId | null {
   if (
     shortName === '1 line' ||
     shortName === '1' ||
+    routeId === '100479' ||
     LINE_CONFIG['1'].routeMatch.some((m) => haystack.includes(m))
   ) {
     return '1';
@@ -171,9 +176,15 @@ function detectLineId(route: CsvRow): LineId | null {
   return null;
 }
 
+interface GtfsLookup {
+  childStopToParent: Record<string, string>;
+  routeDirectionMap: Record<LineId, Record<'0' | '1', DirectionId>>;
+}
+
 function buildGtfsOutput(entries: Map<string, Buffer>): {
   routes: Record<LineId, RouteData>;
   stops: StopData[];
+  lookup: GtfsLookup;
 } {
   const routeRows = parseCsv(entries.get('routes.txt'));
   const stopRows = parseCsv(entries.get('stops.txt'));
@@ -212,6 +223,7 @@ function buildGtfsOutput(entries: Map<string, Buffer>): {
   }
 
   const routesOut = {} as Record<LineId, RouteData>;
+  const routeDirectionMap = {} as Record<LineId, Record<'0' | '1', DirectionId>>;
   const stopLineMap = new Map<string, Set<LineId>>();
   const stopSeqMap = new Map<string, StopData['sequences']>();
 
@@ -241,19 +253,24 @@ function buildGtfsOutput(entries: Map<string, Buffer>): {
     const getLat = (stopId: string): number => Number.parseFloat(stopsById.get(stopId)?.stop_lat ?? '0');
     let nbStops = dir0;
     let sbStops = dir1;
+    let dirMap: Record<'0' | '1', DirectionId> = { '0': 'NB', '1': 'SB' };
     if (dir0.length >= 2 && dir1.length >= 2) {
       const dir0NetNorth = getLat(dir0[dir0.length - 1]) - getLat(dir0[0]);
       if (dir0NetNorth < 0) {
         nbStops = dir1;
         sbStops = dir0;
+        dirMap = { '0': 'SB', '1': 'NB' };
       }
     } else if (dir0.length >= 2) {
       nbStops = dir0;
       sbStops = [...dir0].reverse();
+      dirMap = { '0': 'NB', '1': 'SB' };
     } else if (dir1.length >= 2) {
       nbStops = dir1;
       sbStops = [...dir1].reverse();
+      dirMap = { '0': 'SB', '1': 'NB' };
     }
+    routeDirectionMap[lineId] = dirMap;
 
     const recordSeq = (direction: DirectionId, ids: string[]): void => {
       ids.forEach((id, idx) => {
@@ -317,7 +334,22 @@ function buildGtfsOutput(entries: Map<string, Buffer>): {
     };
   });
 
-  return { routes: routesOut, stops: stopsOut };
+  const parentIds = new Set(orderedIds);
+  const childStopToParent: Record<string, string> = {};
+  for (const s of stopRows) {
+    if (s.stop_id && s.parent_station && parentIds.has(s.parent_station)) {
+      childStopToParent[s.stop_id] = s.parent_station;
+    }
+  }
+
+  return {
+    routes: routesOut,
+    stops: stopsOut,
+    lookup: {
+      childStopToParent,
+      routeDirectionMap,
+    },
+  };
 }
 
 async function main(): Promise<void> {
@@ -329,16 +361,21 @@ async function main(): Promise<void> {
 
   const arrayBuffer = await response.arrayBuffer();
   const entries = readZipEntries(Buffer.from(arrayBuffer));
-  const { routes, stops } = buildGtfsOutput(entries);
+  const { routes, stops, lookup } = buildGtfsOutput(entries);
 
   await fs.mkdir(OUT_DIR, { recursive: true });
   await Promise.all([
     fs.writeFile(path.join(OUT_DIR, 'routes.json'), `${JSON.stringify(routes, null, 2)}\n`, 'utf8'),
     fs.writeFile(path.join(OUT_DIR, 'stops.json'), `${JSON.stringify(stops, null, 2)}\n`, 'utf8'),
+    fs.writeFile(
+      path.join(OUT_DIR, 'gtfsLookup.json'),
+      `${JSON.stringify(lookup, null, 2)}\n`,
+      'utf8',
+    ),
   ]);
 
   console.log(
-    `Synced ${Object.keys(routes).length} routes and ${stops.length} stops into ${OUT_DIR}.`,
+    `Synced ${Object.keys(routes).length} routes, ${stops.length} parent stops, and ${Object.keys(lookup.childStopToParent).length} child stop aliases into ${OUT_DIR}.`,
   );
 }
 

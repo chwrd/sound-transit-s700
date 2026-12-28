@@ -111,7 +111,7 @@ describe('useLiveTrain', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('surfaces missing API key status on HTTP 503', async () => {
+  it('surfaces upstream error status on HTTP 502', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       'fetch',
@@ -122,9 +122,9 @@ describe('useLiveTrain', () => {
             mode: 'live',
             updatedAt: '2026-12-28T13:00:00.000Z',
             stale: true,
-            error: 'OBA_API_KEY is not configured.',
+            error: 'GTFS-RT vehicle_positions feed failed with HTTP 502',
           },
-          { status: 503 }
+          { status: 502 }
         )
       )
     );
@@ -137,26 +137,27 @@ describe('useLiveTrain', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
 
-    expect(result.current.statusCode).toBe(503);
-    expect(result.current.isMissingApiKey).toBe(true);
+    expect(result.current.statusCode).toBe(502);
+    expect(result.current.error).toContain('HTTP 502');
     expect(result.current.stale).toBe(true);
   });
 
   it('loads trains and infers fleet series from vehicleId', async () => {
     vi.useFakeTimers();
     const train = {
-      id: '40_142A',
-      vehicleId: '40_142A',
+      id: '462.857179',
+      vehicleId: '142',
+      carNumber: '142',
       lineId: '1',
-      routeId: '40_100479',
+      routeId: '100479',
       direction: 'NB',
       headsign: 'Lynnwood City Center',
-      originStopId: '40_99914',
-      terminusStopId: '40_99610',
+      originStopId: 'S07',
+      terminusStopId: 'N23',
       phase: 'IN_TRANSIT_TO',
-      currentStopId: '40_99901',
-      nextStopId: '40_99603',
-      currentStopIndex: 10,
+      currentStopId: 'C03',
+      nextStopId: 'N03',
+      currentStopIndex: 16,
       totalStops: 27,
       progressToNextStop: 0.4,
       doorSide: 'left',
@@ -195,7 +196,7 @@ describe('useLiveTrain', () => {
       await vi.advanceTimersByTimeAsync(0);
     });
 
-    expect(result.current.activeSnapshot?.id).toBe('40_142A');
+    expect(result.current.activeSnapshot?.id).toBe('462.857179');
     expect(result.current.suggestedSeries).toBe('series1');
     expect(result.current.error).toBeNull();
   });

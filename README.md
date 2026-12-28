@@ -24,7 +24,7 @@ Switch between fleet families and display suites in the toolbar (or click any be
 ## Modes
 
 - **Sim Mode (default):** Runs locally with seeded Link 1 Line (`034`, `005`, `054`) and 2 Line (`036`, `053`, `065`) trains and no API key required. Stops automatically cycle doors through `opening → open → closing → closed`. The collapsible **Debug** drawer exposes playback/speed, stop scrub, direction toggle, phase override, delay offset, Run #, cab markers (S700 only), LED bloom, door state/side (when equipped), and platform alerts.
-- **Live Mode:** Polls server-side API routes every 12 seconds for OneBusAway Puget Sound telemetry and Sound Transit GTFS-RT alerts, auto-selecting Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle IDs when inferable.
+- **Live Mode:** Polls server-side API routes every 12 seconds for keyless Sound Transit GTFS-RT protobuf telemetry (`vehicle_positions.pb` and `trip_updates.pb`) and service alerts (`alerts_pb.json`), auto-selecting Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle/car IDs when inferable.
 
 ## Getting Started
 
@@ -48,25 +48,22 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `pnpm typecheck` | Run TypeScript typechecking |
 | `pnpm test` | Run the Vitest suite once |
 | `pnpm test:watch` | Run Vitest in watch mode |
-| `node --experimental-strip-types scripts/sync-gtfs.ts` | Refresh generated GTFS route and stop JSON files (Node 22.6+, zero external deps) |
+| `node --experimental-strip-types scripts/sync-gtfs.ts` | Refresh generated GTFS route, stop, and lookup JSON files (Node 22.6+, zero external deps) |
 
-## Environment Variables (Live Mode)
+## Live Mode Data Feeds
 
-Configure these in `.env.local` or your deployment environment:
+Live Mode reads Sound Transit's public GTFS-Realtime feeds directly on the server — no API key or environment variables are required:
 
-| Variable | Required | Description |
-|---|---|---|
-| `OBA_API_KEY` | For live train endpoints | Server-only OneBusAway Puget Sound API key |
-| `OBA_BASE_URL` | No | Optional override (defaults to `https://api.pugetsound.onebusaway.org`) |
-
-`GET /api/alerts` fetches the public Sound Transit GTFS-RT alerts feed and does not require `OBA_API_KEY`.
+- Vehicle positions: `https://feeds.soundtransit.org/vehicle_positions.pb`
+- Trip updates: `https://feeds.soundtransit.org/trip_updates.pb`
+- Service alerts: `https://s3.amazonaws.com/st-service-alerts-prod/alerts_pb.json`
 
 ## API Routes
 
 All API routes are dynamic (`connection()`) and return `Cache-Control: s-maxage=10, stale-while-revalidate=20`.
 
-- `GET /api/trains?line=1|2` — Live train snapshots normalized from OneBusAway with line alerts (`503` if `OBA_API_KEY` is unset, `502` on upstream failure).
-- `GET /api/train/[id]` — Live snapshot for a single train by snapshot ID, vehicle ID, or trip ID (`404` if not found, `503` if key missing, `502` on upstream error).
+- `GET /api/trains?line=1|2` — Live train snapshots normalized from Sound Transit GTFS-RT `vehicle_positions.pb` and `trip_updates.pb` with line alerts (`502` on upstream failure).
+- `GET /api/train/[id]` — Live snapshot for a single train by snapshot ID, vehicle/car ID, or trip ID (`404` if not found, `502` on upstream error).
 - `GET /api/alerts` — Parsed Sound Transit GTFS-RT service alerts (`502` on upstream error).
 
 ## Project Structure
@@ -92,6 +89,7 @@ src/
       series-2/                     # S700 PIMS & Classic LED/LCD/door screens
       shared/                       # LedMatrixCanvas, ledFont, LineBullet
   data/
+    generated/gtfsLookup.json       # Child-to-parent stop aliases & route direction map
     generated/routes.json           # Link 1 & 2 Line route definitions
     generated/stops.json            # Ordered station coordinates and sequences
     stationMeta.json                # Short names, codes, door sides, airport & transfer metadata
@@ -99,7 +97,7 @@ src/
     useLiveTrain.ts                 # Live polling hook + vehicle-series inference
     useSimulatedTrain.ts            # Local simulation engine and hardware overrides
   lib/
-    oba.ts                          # OneBusAway & GTFS-RT fetching/normalization
+    gtfsRt.ts                       # GTFS-RT protobuf & alerts fetching/normalization
     types.ts                        # Shared TypeScript types & vehicle-series helper
 ```
 

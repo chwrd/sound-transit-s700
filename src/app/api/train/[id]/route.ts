@@ -1,38 +1,17 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
-import {
-  MISSING_KEY_ERROR,
-  apiResponseHeaders,
-  fetchLiveTrainById,
-  getObaConfig,
-} from '@/lib/oba';
+import { apiResponseHeaders, fetchLiveTrainById } from '@/lib/gtfsRt';
 import type { TrainDetailApiResponse } from '@/lib/types';
 
 export async function GET(
   _request: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   await connection();
 
   const { id } = await context.params;
-  const updatedAt = new Date().toISOString();
-  const config = getObaConfig();
-
-  if (!config) {
-    const body: TrainDetailApiResponse = {
-      train: null,
-      mode: 'live',
-      updatedAt,
-      stale: true,
-      error: MISSING_KEY_ERROR,
-    };
-    return NextResponse.json(body, {
-      status: 503,
-      headers: apiResponseHeaders(),
-    });
-  }
 
   try {
-    const train = await fetchLiveTrainById(config, id);
+    const train = await fetchLiveTrainById(id);
     if (!train) {
       const body: TrainDetailApiResponse = {
         train: null,
