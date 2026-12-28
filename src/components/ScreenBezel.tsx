@@ -80,8 +80,10 @@ export function ScreenBezel({
   return (
     <>
       <div
-        className={`group relative flex h-full w-full min-h-0 min-w-0 flex-col rounded-lg border border-slate-700/70 bg-gradient-to-b from-[#171c26] via-[#0d1118] to-[#080b10] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_28px_rgba(0,0,0,0.55)] ${
-          expandable ? 'cursor-pointer transition-colors hover:border-slate-500/80' : ''
+        className={`group relative flex h-full w-full min-h-0 min-w-0 flex-col rounded-xl border border-white/[0.09] bg-gradient-to-b from-[#1a202a] via-[#10141c] to-[#0a0d13] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_-1px_0_rgba(0,0,0,0.6),0_14px_34px_-12px_rgba(0,0,0,0.78)] ${
+          expandable
+            ? 'cursor-pointer transition-all duration-200 hover:border-white/[0.2] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(0,0,0,0.6),0_18px_40px_-10px_rgba(0,0,0,0.85)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70'
+            : ''
         } ${className}`}
         onClick={expandable ? () => setExpanded(true) : undefined}
         role={expandable ? 'button' : undefined}
@@ -98,20 +100,27 @@ export function ScreenBezel({
         }
         aria-label={expandable ? `Expand ${label}` : label}
       >
+        {/* Subtle industrial corner fasteners */}
+        <span className="bezel-screw pointer-events-none absolute top-1.5 left-1.5 h-1.5 w-1.5 rounded-full opacity-40" aria-hidden="true" />
+        <span className="bezel-screw pointer-events-none absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full opacity-40" aria-hidden="true" />
+        <span className="bezel-screw pointer-events-none absolute bottom-1.5 left-1.5 h-1.5 w-1.5 rounded-full opacity-40" aria-hidden="true" />
+        <span className="bezel-screw pointer-events-none absolute bottom-1.5 right-1.5 h-1.5 w-1.5 rounded-full opacity-40" aria-hidden="true" />
+
         {/* Top corner label bar */}
-        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 px-0.5">
+        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 px-1.5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="inline-flex items-center rounded border border-slate-700/80 bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-200">
-              {label}
+            <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/[0.08] bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400/80 shadow-[0_0_5px_rgba(52,211,153,0.65)]" aria-hidden="true" />
+              <span className="truncate">{label}</span>
             </span>
             {subtitle && (
-              <span className="truncate font-mono text-[10px] text-slate-400">
+              <span className="truncate rounded px-1 font-mono text-[10px] tracking-tight text-slate-400">
                 {subtitle}
               </span>
             )}
           </div>
           {expandable && (
-            <span className="flex shrink-0 items-center gap-1 rounded border border-transparent px-1 py-0.5 text-[10px] text-slate-500 transition-colors group-hover:border-slate-700 group-hover:bg-slate-900/80 group-hover:text-slate-300">
+            <span className="flex shrink-0 items-center gap-1 rounded-[5px] border border-transparent px-1.5 py-0.5 text-[10px] font-medium text-slate-500 transition-all duration-150 group-hover:border-white/[0.12] group-hover:bg-white/[0.06] group-hover:text-slate-200">
               <svg
                 className="h-3 w-3"
                 viewBox="0 0 16 16"
@@ -130,10 +139,10 @@ export function ScreenBezel({
         {/* Screen viewport fitting container */}
         <div
           ref={stageRef}
-          className="relative flex flex-1 min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-[4px] bg-[#04060a] p-1 shadow-[inset_0_2px_10px_rgba(0,0,0,0.9)] ring-1 ring-white/5"
+          className="relative flex flex-1 min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-[6px] bg-[#030508] p-1 shadow-[inset_0_2px_12px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.06]"
         >
           <div
-            className="relative overflow-hidden rounded-[2px] bg-black [container-type:size]"
+            className="relative overflow-hidden rounded-[3px] bg-black [container-type:size]"
             style={
               fitted
                 ? { width: `${fitted.width}px`, height: `${fitted.height}px` }
@@ -143,7 +152,7 @@ export function ScreenBezel({
             {children}
             {/* Subtle anti-reflective glass sheen */}
             <div
-              className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.04)_0%,rgba(255,255,255,0)_42%,rgba(255,255,255,0.015)_100%)]"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.045)_0%,rgba(255,255,255,0)_40%,rgba(255,255,255,0.015)_100%)]"
               aria-hidden="true"
             />
           </div>
@@ -153,31 +162,35 @@ export function ScreenBezel({
       {/* Lightbox modal */}
       {expanded && (
         <div
-          className="fixed inset-0 z-50 flex flex-col bg-black/90 p-6 backdrop-blur-sm"
+          className="animate-modal-in fixed inset-0 z-50 flex flex-col bg-[#04060a]/92 p-6 backdrop-blur-md"
           onClick={() => setExpanded(false)}
           role="dialog"
           aria-modal="true"
           aria-label={`${label} expanded view`}
         >
           <div
-            className="mb-4 flex shrink-0 items-center justify-between"
+            className="mb-4 flex shrink-0 items-center justify-between gap-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-2.5">
-              <span className="rounded border border-slate-600 bg-slate-900 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-slate-100">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="inline-flex items-center gap-2 rounded-md border border-white/[0.12] bg-[#10151f] px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-slate-100 shadow">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" aria-hidden="true" />
                 {label}
               </span>
               {subtitle && (
-                <span className="font-mono text-xs text-slate-400">{subtitle}</span>
+                <span className="truncate font-mono text-xs text-slate-400">{subtitle}</span>
               )}
+              <span className="hidden rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-500 sm:inline">
+                {aspectRatio}
+              </span>
             </div>
             <button
               type="button"
               onClick={() => setExpanded(false)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-800"
+              className="inline-flex items-center gap-2 rounded-md border border-white/[0.12] bg-[#10151f] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/[0.24] hover:bg-[#182030] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
             >
               <span>Close</span>
-              <kbd className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              <kbd className="rounded border border-white/[0.1] bg-black/50 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
                 ESC
               </kbd>
             </button>
@@ -185,11 +198,11 @@ export function ScreenBezel({
 
           <div
             ref={modalStageRef}
-            className="flex flex-1 min-h-0 min-w-0 items-center justify-center rounded-xl border border-slate-700/80 bg-[#0b0f17] p-6 shadow-2xl"
+            className="animate-modal-stage-in studio-canvas flex flex-1 min-h-0 min-w-0 items-center justify-center rounded-2xl border border-white/[0.1] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="relative overflow-hidden rounded bg-black shadow-[0_0_60px_rgba(0,0,0,0.85)] ring-1 ring-white/10 [container-type:size]"
+              className="relative overflow-hidden rounded-[4px] bg-black shadow-[0_0_70px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.12)] [container-type:size]"
               style={
                 modalFitted
                   ? {

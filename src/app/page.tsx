@@ -48,7 +48,7 @@ function formatPacificClock(date: Date): string {
 
 export default function HomePage() {
   const [mode, setMode] = useState<AppMode>('sim');
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [liveSelectedTrainId, setLiveSelectedTrainId] = useState<string | null>(null);
   const [clockText, setClockText] = useState<string>('--:--:-- PT');
 
@@ -113,28 +113,55 @@ export default function HomePage() {
 
   const { trainView, showPlatform, bloom } = sim;
   const lineAccent = sim.lineId === '1' ? '#28813f' : '#007cad';
+  const lineGlowRgba =
+    sim.lineId === '1' ? 'rgba(40, 129, 63, 0.085)' : 'rgba(0, 124, 173, 0.095)';
+
+  const hasActiveOverrides =
+    mode === 'sim' &&
+    (sim.paused ||
+      sim.speedMultiplier !== 1 ||
+      sim.phaseOverride !== 'auto' ||
+      sim.doorStateOverride !== 'auto' ||
+      sim.doorSideOverride !== 'auto' ||
+      sim.delayOffsetMinutes > 0 ||
+      sim.runNumberOverride.trim().length > 0 ||
+      !sim.isLeadingCab ||
+      sim.alertEnabled);
 
   const platformAlertOverride =
     mode === 'sim' && sim.alertEnabled ? sim.alertSeverity : null;
 
   return (
-    <div className="flex h-dvh w-dvw flex-col overflow-hidden bg-[#070a0f] text-slate-100">
+    <div className="flex h-dvh w-dvw flex-col overflow-hidden bg-[#080b10] text-slate-100">
       {/* 48px Top Toolbar */}
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-800/90 bg-[#0b1018] px-3">
+      <header className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#0b0f16]/95 px-3 shadow-[0_1px_0_rgba(255,255,255,0.03),0_8px_24px_-6px_rgba(0,0,0,0.55)] backdrop-blur-md">
         {/* Left: Branding + Line + Train */}
         <div className="flex min-w-0 items-center gap-2">
-          <span
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow"
-            style={{ backgroundColor: lineAccent }}
-          >
-            {sim.lineId}
-          </span>
-          <h1 className="hidden truncate text-xs font-semibold tracking-tight text-slate-100 xl:block">
-            Sound Transit Link
-          </h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <span
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold leading-none text-white shadow-[0_0_0_1px_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.45)] transition-colors"
+              style={{ backgroundColor: lineAccent }}
+            >
+              {sim.lineId}
+            </span>
+            <div className="hidden flex-col leading-none xl:flex">
+              <span className="text-[11px] font-semibold tracking-tight text-slate-100">
+                Sound Transit Link
+              </span>
+              <span className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
+                Display Studio
+              </span>
+            </div>
+          </div>
+
+          <span className="mx-0.5 hidden h-5 w-px shrink-0 bg-white/[0.08] xl:block" aria-hidden="true" />
 
           {/* 1 Line / 2 Line selector */}
-          <div className="flex items-center rounded-md border border-slate-800 bg-[#070a0f] p-0.5">
+          <div
+            className="flex shrink-0 items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
+            role="group"
+            aria-label="Select Link line"
+          >
             {(['1', '2'] as const).map((lid) => {
               const active = sim.lineId === lid;
               const bg = lid === '1' ? '#28813f' : '#007cad';
@@ -143,8 +170,11 @@ export default function HomePage() {
                   key={lid}
                   type="button"
                   onClick={() => handleLineChange(lid)}
-                  className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors ${
-                    active ? 'text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                  aria-pressed={active}
+                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-semibold tracking-tight transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+                    active
+                      ? 'text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_1px_4px_rgba(0,0,0,0.4)]'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                   }`}
                   style={active ? { backgroundColor: bg } : undefined}
                 >
@@ -169,22 +199,22 @@ export default function HomePage() {
               }
             }}
             aria-label="Select train run"
-            className="h-7 max-w-[205px] rounded-md border border-slate-800 bg-[#070a0f] px-2 text-[11px] text-slate-200 outline-none focus:border-slate-600"
+            className="st-select h-7 max-w-[215px] min-w-0 rounded-md border border-white/[0.08] bg-[#06090e] pl-2.5 text-[11px] font-medium text-slate-200 shadow-inner transition-colors hover:border-white/[0.16] focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/25"
           >
             {mode === 'sim' ? (
               sim.availableTrains.map((t) => (
-                <option key={t.id} value={t.id}>
+                <option key={t.id} value={t.id} className="bg-[#0b0f16] text-slate-100">
                   {t.label}
                 </option>
               ))
             ) : live.trains.length > 0 ? (
               live.trains.map((t) => (
-                <option key={t.id} value={t.id}>
+                <option key={t.id} value={t.id} className="bg-[#0b0f16] text-slate-100">
                   {t.vehicleId ? `Car ${t.vehicleId}` : t.id} · {t.direction} → {t.headsign}
                 </option>
               ))
             ) : (
-              <option value="">
+              <option value="" className="bg-[#0b0f16] text-slate-400">
                 {live.loading ? 'Loading live trains…' : 'No live trains'}
               </option>
             )}
@@ -192,16 +222,21 @@ export default function HomePage() {
         </div>
 
         {/* Center: Two-level Fleet/Variant Switcher + Platform Chip */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {/* Primary Fleet Toggle */}
-          <div className="flex items-center rounded-md border border-slate-800 bg-[#070a0f] p-0.5">
+          <div
+            className="flex items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
+            role="group"
+            aria-label="Select fleet series"
+          >
             <button
               type="button"
               onClick={() => handleSeriesChange('series2')}
-              className={`rounded px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+              aria-pressed={trainView.series === 'series2'}
+              className={`rounded-[5px] px-2.5 py-0.5 text-[11px] font-semibold tracking-tight transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                 trainView.series === 'series2'
-                  ? 'bg-sky-500/20 text-sky-200'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-sky-500/20 text-sky-100 shadow-[inset_0_0_0_1px_rgba(56,189,248,0.35)]'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               }`}
             >
               Series 2 (S700)
@@ -209,10 +244,11 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => handleSeriesChange('series1')}
-              className={`rounded px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+              aria-pressed={trainView.series === 'series1'}
+              className={`rounded-[5px] px-2.5 py-0.5 text-[11px] font-semibold tracking-tight transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 ${
                 trainView.series === 'series1'
-                  ? 'bg-indigo-500/25 text-indigo-200'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-indigo-500/25 text-indigo-100 shadow-[inset_0_0_0_1px_rgba(129,140,248,0.35)]'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               }`}
             >
               Series 1
@@ -220,16 +256,21 @@ export default function HomePage() {
           </div>
 
           {/* Secondary Variant Toggle (scoped to active fleet) */}
-          <div className="flex items-center rounded-md border border-slate-800 bg-[#070a0f] p-0.5">
+          <div
+            className="flex items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
+            role="group"
+            aria-label="Select hardware variant"
+          >
             {trainView.series === 'series2' ? (
               <>
                 <button
                   type="button"
                   onClick={() => sim.setTrainView({ series: 'series2', variant: 'pims' })}
-                  className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  aria-pressed={trainView.variant === 'pims'}
+                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                     trainView.variant === 'pims'
-                      ? 'bg-slate-700 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                   }`}
                 >
                   PIMS
@@ -237,10 +278,11 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => sim.setTrainView({ series: 'series2', variant: 'classic' })}
-                  className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  aria-pressed={trainView.variant === 'classic'}
+                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                     trainView.variant === 'classic'
-                      ? 'bg-slate-700 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                   }`}
                 >
                   Classic
@@ -251,10 +293,11 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => sim.setTrainView({ series: 'series1', variant: 'original' })}
-                  className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  aria-pressed={trainView.variant === 'original'}
+                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 ${
                     trainView.variant === 'original'
-                      ? 'bg-slate-700 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                   }`}
                 >
                   Original
@@ -262,10 +305,11 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => sim.setTrainView({ series: 'series1', variant: 'esuite' })}
-                  className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  aria-pressed={trainView.variant === 'esuite'}
+                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 ${
                     trainView.variant === 'esuite'
-                      ? 'bg-slate-700 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                   }`}
                 >
                   E-Suite
@@ -279,34 +323,50 @@ export default function HomePage() {
             type="button"
             onClick={sim.togglePlatform}
             aria-pressed={showPlatform}
-            className={`h-7 rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
+            className={`flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
               showPlatform
-                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-200'
-                : 'border-slate-800 bg-[#070a0f] text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200 shadow-[inset_0_1px_0_rgba(52,211,153,0.18)]'
+                : 'border-white/[0.08] bg-[#06090e] text-slate-400 hover:border-white/[0.16] hover:text-slate-200'
             }`}
           >
-            Platform
+            <svg
+              className="h-3.5 w-3.5 opacity-80"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <rect x="2" y="3" width="12" height="7" rx="1.2" />
+              <path d="M5 13h6M8 10v3" />
+            </svg>
+            <span>Platform</span>
           </button>
         </div>
 
         {/* Right: LIVE | SIM, Clock, Debug (Sim only) */}
         <div className="flex shrink-0 items-center gap-2">
-          <div className="flex items-center rounded-md border border-slate-800 bg-[#070a0f] p-0.5">
+          <div
+            className="flex items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
+            role="group"
+            aria-label="Data source mode"
+          >
             <button
               type="button"
               onClick={() => setMode('live')}
-              className={`flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+              aria-pressed={mode === 'live'}
+              className={`flex items-center gap-1.5 rounded-[5px] px-2 py-0.5 text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
                 mode === 'live'
-                  ? 'bg-emerald-500/20 text-emerald-300'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-500/20 text-emerald-200 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.3)]'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   mode === 'live'
                     ? live.error
-                      ? 'bg-rose-400'
-                      : 'animate-pulse bg-emerald-400'
+                      ? 'bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.8)]'
+                      : 'animate-pulse bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]'
                     : 'bg-slate-600'
                 }`}
               />
@@ -315,17 +375,21 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setMode('sim')}
-              className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+              aria-pressed={mode === 'sim'}
+              className={`rounded-[5px] px-2 py-0.5 text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
                 mode === 'sim'
-                  ? 'bg-amber-500/20 text-amber-200'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-amber-500/20 text-amber-200 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.3)]'
+                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
               }`}
             >
               Sim
             </button>
           </div>
 
-          <div className="rounded border border-slate-800 bg-[#070a0f] px-2 py-1 font-mono text-[11px] tabular-nums text-slate-300">
+          <div
+            className="hidden h-7 items-center rounded-md border border-white/[0.08] bg-[#06090e] px-2.5 font-mono text-[11px] font-medium tabular-nums text-slate-300 shadow-inner sm:flex"
+            aria-label="Pacific Time clock"
+          >
             {clockText}
           </div>
 
@@ -333,18 +397,33 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setDrawerOpen((o) => !o)}
-              className={`flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors ${
+              className={`relative flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                 drawerOpen
-                  ? 'border-sky-500/60 bg-sky-500/15 text-sky-200'
-                  : 'border-slate-800 bg-[#070a0f] text-slate-300 hover:border-slate-600'
+                  ? 'border-sky-500/50 bg-sky-500/15 text-sky-200 shadow-[inset_0_1px_0_rgba(56,189,248,0.2)]'
+                  : 'border-white/[0.08] bg-[#06090e] text-slate-300 hover:border-white/[0.18] hover:text-white'
               }`}
               aria-pressed={drawerOpen}
+              title={drawerOpen ? 'Hide simulation debug menu' : 'Open simulation debug menu'}
             >
-              <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <svg
+                className="h-3.5 w-3.5"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
                 <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
                 <path d="M9.5 2.5v11" />
               </svg>
               <span>Debug</span>
+              {hasActiveOverrides && (
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.9)]"
+                  title="Active simulation overrides"
+                  aria-label="Overrides active"
+                />
+              )}
             </button>
           )}
         </div>
@@ -352,7 +431,12 @@ export default function HomePage() {
 
       {/* Main Body */}
       <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
-        <main className="relative flex flex-1 min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-3">
+        <main
+          className="studio-canvas relative flex flex-1 min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-3.5"
+          style={{
+            boxShadow: `inset 0 80px 120px -90px ${lineGlowRgba}`,
+          }}
+        >
           {/* Compact Live-mode error overlay banner */}
           {mode === 'live' && live.error && (
             <div className="pointer-events-auto absolute top-4 left-1/2 z-30 flex max-w-2xl -translate-x-1/2 items-center gap-3 rounded-lg border border-rose-500/40 bg-[#180d11]/95 px-3.5 py-2 text-xs text-rose-100 shadow-xl backdrop-blur">
@@ -387,7 +471,10 @@ export default function HomePage() {
           {/* Fleet-strict onboard display grid */}
           <div className="flex-1 min-h-0 min-w-0 overflow-hidden">
             {trainView.series === 'series2' && (
-              <div className="grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)] gap-3">
+              <div
+                key={`s2-${trainView.variant}`}
+                className="animate-panel-in grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)] gap-3"
+              >
                 {/* Row 1: Hero stretched S700 Overhead LCD */}
                 <div className="min-h-0 min-w-0">
                   <ScreenBezel
@@ -481,7 +568,10 @@ export default function HomePage() {
 
             {trainView.series === 'series1' && trainView.variant === 'original' && (
               /* Series 1 Original: strictly NO overhead LCD and NO door LED bars */
-              <div className="grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+              <div
+                key="s1-original"
+                className="animate-panel-in grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3"
+              >
                 <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
                   <div className="col-span-9 min-h-0 min-w-0">
                     <ScreenBezel
@@ -527,7 +617,10 @@ export default function HomePage() {
 
             {trainView.series === 'series1' && trainView.variant === 'esuite' && (
               /* Series 1 E-Suite refurbished (Nov 2026) */
-              <div className="grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)] gap-3">
+              <div
+                key="s1-esuite"
+                className="animate-panel-in grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)] gap-3"
+              >
                 {/* Row 1: Hero E-Suite 4-stop Overhead LCD */}
                 <div className="min-h-0 min-w-0">
                   <ScreenBezel
@@ -604,7 +697,7 @@ export default function HomePage() {
 
           {/* Optional Station Platform PIMS board row */}
           {showPlatform && (
-            <div className="h-[26%] max-h-[250px] shrink-0 min-h-0 min-w-0">
+            <div className="animate-panel-in h-[26%] max-h-[250px] shrink-0 min-h-0 min-w-0">
               <ScreenBezel
                 label="Station Platform PIMS"
                 subtitle="Overhead Arrival Board"

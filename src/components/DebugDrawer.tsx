@@ -42,9 +42,9 @@ const ALERT_SEVERITIES: Array<{ value: AlertSeverity; label: string }> = [
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2 border-b border-slate-800/80 pb-3 last:border-b-0 last:pb-0">
-      <h3 className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-        {title}
+    <section className="space-y-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
+      <h3 className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+        <span>{title}</span>
       </h3>
       {children}
     </section>
@@ -64,10 +64,11 @@ function SegButton({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded border px-1.5 py-1 text-[11px] font-medium transition-colors ${
+      aria-pressed={active}
+      className={`rounded-[5px] border px-1.5 py-1 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 ${
         active
-          ? 'border-sky-500/70 bg-sky-500/20 text-sky-200'
-          : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+          ? 'border-sky-400/50 bg-sky-500/20 text-sky-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+          : 'border-white/[0.06] bg-[#070a10] text-slate-400 hover:border-white/[0.14] hover:text-slate-200'
       }`}
     >
       {children}
@@ -87,19 +88,26 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
       ? `S700 · ${trainView.variant === 'pims' ? 'PIMS' : 'Classic'}`
       : `S1 · ${trainView.variant === 'esuite' ? 'E-Suite' : 'Original'}`;
 
+  const phaseLabel =
+    sim.snapshot.phase === 'IN_TRANSIT_TO'
+      ? 'Transit'
+      : sim.snapshot.phase === 'INCOMING_AT'
+        ? 'Arriving'
+        : 'Stopped';
+
   return (
     <aside
-      className="flex h-full w-[320px] shrink-0 flex-col border-l border-slate-800 bg-[#0b1018]"
+      className="animate-drawer-in flex h-full w-[320px] shrink-0 flex-col border-l border-white/[0.08] bg-[#0b0f16]/95 shadow-[-12px_0_32px_rgba(0,0,0,0.45)] backdrop-blur-md"
       aria-label="Simulation controls"
     >
       {/* Drawer Header */}
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-slate-800 px-3">
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-white/[0.08] px-3">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-amber-400" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+          <span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]" />
+          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-100">
             Debug
           </span>
-          <span className="rounded border border-slate-700/70 bg-slate-900 px-1.5 py-0.5 font-mono text-[9px] uppercase text-slate-400">
+          <span className="rounded border border-white/[0.08] bg-[#06090e] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-slate-400">
             {viewBadgeLabel}
           </span>
         </div>
@@ -107,14 +115,14 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
           <button
             type="button"
             onClick={sim.reset}
-            className="rounded px-2 py-0.5 text-[10px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            className="rounded px-2 py-1 text-[10px] font-medium text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60"
           >
             Reset
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded p-1 text-slate-400 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60"
             aria-label="Close debug drawer"
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75">
@@ -124,18 +132,34 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
         </div>
       </div>
 
+      {/* Compact telemetry strip */}
+      <div className="grid shrink-0 grid-cols-3 divide-x divide-white/[0.06] border-b border-white/[0.06] bg-[#070a0f]/80 text-center font-mono text-[10px]">
+        <div className="px-2 py-1.5">
+          <span className="block text-[9px] uppercase tracking-wider text-slate-500">Phase</span>
+          <span className="font-semibold text-slate-200">{phaseLabel}</span>
+        </div>
+        <div className="px-2 py-1.5">
+          <span className="block text-[9px] uppercase tracking-wider text-slate-500">Run</span>
+          <span className="font-semibold text-amber-300">{sim.snapshot.runNumber ?? '---'}</span>
+        </div>
+        <div className="px-2 py-1.5">
+          <span className="block text-[9px] uppercase tracking-wider text-slate-500">Door</span>
+          <span className="font-semibold uppercase text-slate-200">{sim.snapshot.doorState ?? 'closed'}</span>
+        </div>
+      </div>
+
       {/* Scrollable controls body */}
-      <div className="drawer-scroll flex-1 min-h-0 overflow-y-auto space-y-3.5 p-3">
+      <div className="drawer-scroll flex-1 min-h-0 overflow-y-auto space-y-2.5 p-2.5">
         {/* Playback */}
         <Section title="Playback">
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               onClick={sim.togglePaused}
-              className={`rounded border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 ${
                 sim.paused
-                  ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                  : 'border-amber-500/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                  : 'border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
               }`}
             >
               {sim.paused ? 'Resume' : 'Pause'}
@@ -143,7 +167,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
             <button
               type="button"
               onClick={sim.stepPhase}
-              className="rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:bg-slate-800"
+              className="rounded-md border border-white/[0.08] bg-[#070a10] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/[0.18] hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60"
             >
               Step Phase
             </button>
@@ -152,7 +176,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px] text-slate-400">
               <span>Speed</span>
-              <span className="font-mono text-slate-200">{sim.speedMultiplier}x</span>
+              <span className="font-mono font-medium text-slate-200">{sim.speedMultiplier}x</span>
             </div>
             <div className="grid grid-cols-5 gap-1">
               {SPEEDS.map((s) => (
@@ -171,13 +195,13 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
         {/* Station & Direction */}
         <Section title="Route Position">
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="truncate font-medium text-slate-200">
+            <span className="truncate font-semibold text-slate-100">
               {currentStop?.name ?? sim.snapshot.currentStopId}
             </span>
             <button
               type="button"
               onClick={sim.toggleDirection}
-              className="shrink-0 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-200 hover:border-slate-500"
+              className="shrink-0 rounded-[5px] border border-white/[0.1] bg-[#070a10] px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-200 transition-colors hover:border-white/[0.22] hover:bg-white/[0.05]"
             >
               {sim.snapshot.direction} ⇄
             </button>
@@ -188,11 +212,12 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
             max={Math.max(0, sim.totalStops - 1)}
             value={sim.currentStopIndex}
             onChange={(e) => sim.scrubToStopIndex(Number(e.target.value))}
-            className="w-full accent-sky-500"
+            className="st-slider"
+            style={{ '--slider-accent': '#38bdf8' } as React.CSSProperties}
           />
           <div className="flex justify-between font-mono text-[10px] text-slate-500">
             <span>Stop {sim.currentStopIndex + 1} / {sim.totalStops}</span>
-            <span className="truncate pl-2">{sim.snapshot.headsign}</span>
+            <span className="truncate pl-2 text-slate-400">{sim.snapshot.headsign}</span>
           </div>
         </Section>
 
@@ -215,7 +240,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
         <Section title="Schedule / Delay Offset">
           <div className="flex items-center justify-between text-[11px] text-slate-400">
             <span>Shift ETAs</span>
-            <span className="font-mono text-slate-200">
+            <span className="font-mono font-medium text-amber-300">
               {sim.delayOffsetMinutes > 0 ? `+${sim.delayOffsetMinutes}` : sim.delayOffsetMinutes} min
             </span>
           </div>
@@ -226,7 +251,8 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
             step={1}
             value={sim.delayOffsetMinutes}
             onChange={(e) => sim.setDelayOffsetMinutes(Number(e.target.value))}
-            className="w-full accent-amber-500"
+            className="st-slider"
+            style={{ '--slider-accent': '#f59e0b' } as React.CSSProperties}
           />
         </Section>
 
@@ -252,13 +278,13 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
                 sim.setRunNumberOverride(e.target.value.replace(/[^\d]/g, ''))
               }
               placeholder={isS1Original ? '32' : '034'}
-              className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-xs text-amber-300 outline-none focus:border-amber-500/70"
+              className="w-20 rounded-md border border-white/[0.1] bg-[#06090e] px-2 py-1 text-right font-mono text-xs font-medium text-amber-300 placeholder:text-slate-600 outline-none focus:border-amber-500/70 focus:ring-2 focus:ring-amber-500/20"
             />
           </div>
 
           {/* Leading/Trailing Cab Markers: Series 2 S700 only */}
           {isSeries2 && (
-            <div className="space-y-1 pt-1">
+            <div className="space-y-1 pt-0.5">
               <span className="block text-[10px] text-slate-500">
                 Cab Marker Bars
               </span>
@@ -280,7 +306,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
           )}
 
           {/* LED Bloom toggle (all views) */}
-          <label className="mt-1 flex cursor-pointer items-center justify-between rounded border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px] text-slate-300">
+          <label className="mt-1 flex cursor-pointer items-center justify-between rounded-md border border-white/[0.06] bg-[#070a10] px-2.5 py-1.5 text-[11px] text-slate-300 transition-colors hover:border-white/[0.12]">
             <span>LED Diode Bloom</span>
             <input
               type="checkbox"
@@ -308,7 +334,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
                 ))}
               </div>
             </div>
-            <div className="space-y-1 pt-1">
+            <div className="space-y-1 pt-0.5">
               <span className="block text-[10px] text-slate-500">Platform Side</span>
               <div className="grid grid-cols-5 gap-1">
                 {DOOR_SIDES.map((opt) => (
@@ -328,7 +354,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
         {/* Service Alert Injector (especially for Platform PIMS board) */}
         {sim.showPlatform && (
           <Section title="Platform Alerts">
-            <label className="flex cursor-pointer items-center justify-between rounded border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px] text-slate-300">
+            <label className="flex cursor-pointer items-center justify-between rounded-md border border-white/[0.06] bg-[#070a10] px-2.5 py-1.5 text-[11px] text-slate-300 transition-colors hover:border-white/[0.12]">
               <span>Show Alert Banner</span>
               <input
                 type="checkbox"
@@ -356,7 +382,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
                   value={sim.alertText}
                   onChange={(e) => sim.setAlertText(e.target.value)}
                   placeholder="Optional custom alert message..."
-                  className="w-full resize-none rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-sky-500/60"
+                  className="w-full resize-none rounded-md border border-white/[0.1] bg-[#06090e] px-2 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/20"
                 />
               </>
             )}
