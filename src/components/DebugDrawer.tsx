@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import type { AlertPresetId, UseSimulatedTrainResult } from '@/hooks/useSimulatedTrain';
-import type { DoorSide, LcdSlide, VehiclePhase } from '@/lib/types';
+import type { UseSimulatedTrainResult } from '@/hooks/useSimulatedTrain';
+import type { AlertSeverity, DoorSide, DoorState, VehiclePhase } from '@/lib/types';
 
 export interface DebugDrawerProps {
   sim: UseSimulatedTrainResult;
@@ -26,25 +26,18 @@ const DOOR_SIDES: Array<{ value: 'auto' | DoorSide; label: string }> = [
   { value: 'none', label: 'None' },
 ];
 
-const DOOR_STATES: Array<{ value: 'auto' | 'open' | 'closed'; label: string }> = [
+const DOOR_STATES: Array<{ value: 'auto' | DoorState; label: string }> = [
   { value: 'auto', label: 'Auto' },
-  { value: 'open', label: 'Open' },
   { value: 'closed', label: 'Closed' },
+  { value: 'opening', label: 'Opening' },
+  { value: 'open', label: 'Open' },
+  { value: 'closing', label: 'Closing' },
 ];
 
-const ALERT_PRESETS: Array<{ value: AlertPresetId; label: string }> = [
-  { value: 'none', label: 'None' },
-  { value: 'delay', label: 'Delay' },
-  { value: 'elevator', label: 'Elevator' },
-  { value: 'single-track', label: '1-Track' },
-  { value: 'event', label: 'Event' },
-];
-
-const SLIDE_OPTIONS: Array<{ value: LcdSlide | null; label: string }> = [
-  { value: null, label: 'Auto' },
-  { value: 'alerts', label: 'Alerts' },
-  { value: 'etas', label: 'ETAs' },
-  { value: 'transfers', label: 'Transfers' },
+const ALERT_SEVERITIES: Array<{ value: AlertSeverity; label: string }> = [
+  { value: 'info', label: 'Info' },
+  { value: 'warning', label: 'Warning' },
+  { value: 'emergency', label: 'Emergency' },
 ];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -71,7 +64,7 @@ function SegButton({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
+      className={`rounded border px-1.5 py-1 text-[11px] font-medium transition-colors ${
         active
           ? 'border-sky-500/70 bg-sky-500/20 text-sky-200'
           : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700 hover:text-slate-200'
@@ -83,7 +76,16 @@ function SegButton({
 }
 
 export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
+  const { trainView } = sim;
+  const isSeries2 = trainView.series === 'series2';
+  const isS1Original = trainView.series === 'series1' && trainView.variant === 'original';
+  const hasDoorIndicators = isSeries2 || (trainView.series === 'series1' && trainView.variant === 'esuite');
   const currentStop = sim.routeStops[sim.currentStopIndex];
+
+  const viewBadgeLabel =
+    trainView.series === 'series2'
+      ? `S700 · ${trainView.variant === 'pims' ? 'PIMS' : 'Classic'}`
+      : `S1 · ${trainView.variant === 'esuite' ? 'E-Suite' : 'Original'}`;
 
   return (
     <aside
@@ -95,13 +97,16 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-amber-400" />
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-            Sim Inspector
+            Debug
+          </span>
+          <span className="rounded border border-slate-700/70 bg-slate-900 px-1.5 py-0.5 font-mono text-[9px] uppercase text-slate-400">
+            {viewBadgeLabel}
           </span>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={sim.resetDefaults}
+            onClick={sim.reset}
             className="rounded px-2 py-0.5 text-[10px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200"
           >
             Reset
@@ -110,7 +115,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
             type="button"
             onClick={onClose}
             className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
-            aria-label="Close inspector"
+            aria-label="Close debug drawer"
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75">
               <path d="M4 4l8 8M12 4l-8 8" />
@@ -225,89 +230,58 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
           />
         </Section>
 
-        {/* Door Overrides */}
-        <Section title="Doors">
-          <div className="space-y-1.5">
-            <span className="block text-[10px] text-slate-500">Side</span>
-            <div className="grid grid-cols-5 gap-1">
-              {DOOR_SIDES.map((opt) => (
-                <SegButton
-                  key={opt.value}
-                  active={sim.doorSideOverride === opt.value}
-                  onClick={() => sim.setDoorSideOverride(opt.value)}
-                >
-                  {opt.label}
-                </SegButton>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1.5 pt-1">
-            <span className="block text-[10px] text-slate-500">Door State</span>
-            <div className="grid grid-cols-3 gap-1">
-              {DOOR_STATES.map((opt) => (
-                <SegButton
-                  key={opt.value}
-                  active={sim.doorsOpenOverride === opt.value}
-                  onClick={() => sim.setDoorsOpenOverride(opt.value)}
-                >
-                  {opt.label}
-                </SegButton>
-              ))}
-            </div>
-          </div>
-        </Section>
-
-        {/* Service Alert Injector */}
-        <Section title="Service Alerts">
-          <div className="grid grid-cols-3 gap-1">
-            {ALERT_PRESETS.map((opt) => (
-              <SegButton
-                key={opt.value}
-                active={sim.alertPreset === opt.value}
-                onClick={() => {
-                  sim.setAlertPreset(opt.value);
-                  sim.setForceAlertBanner(opt.value !== 'none');
-                }}
-              >
-                {opt.label}
-              </SegButton>
-            ))}
-          </div>
-        </Section>
-
-        {/* LCD Right Slide Lock */}
-        <Section title="Overhead Info LCD (Right)">
-          <div className="grid grid-cols-4 gap-1">
-            {SLIDE_OPTIONS.map((opt) => (
-              <SegButton
-                key={opt.label}
-                active={sim.lockedSlide === opt.value}
-                onClick={() => sim.setLockedSlide(opt.value)}
-              >
-                {opt.label}
-              </SegButton>
-            ))}
-          </div>
-        </Section>
-
-        {/* LED Hardware */}
-        <Section title="LED Matrix Appearance">
-          <div className="grid grid-cols-2 gap-1.5">
-            <SegButton
-              active={sim.ledColorMode === 'amber'}
-              onClick={() => sim.setLedColorMode('amber')}
+        {/* Fleet Hardware (scoped to active view) */}
+        <Section title="Fleet Hardware">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="run-number-input"
+              className="text-[11px] text-slate-300"
             >
-              Amber LED
-            </SegButton>
-            <SegButton
-              active={sim.ledColorMode === 'white'}
-              onClick={() => sim.setLedColorMode('white')}
-            >
-              White LED
-            </SegButton>
+              Run #{' '}
+              <span className="font-mono text-[10px] text-slate-500">
+                ({isS1Original ? '2-digit' : '3-digit'})
+              </span>
+            </label>
+            <input
+              id="run-number-input"
+              type="text"
+              inputMode="numeric"
+              maxLength={isS1Original ? 2 : 3}
+              value={sim.runNumberOverride}
+              onChange={(e) =>
+                sim.setRunNumberOverride(e.target.value.replace(/[^\d]/g, ''))
+              }
+              placeholder={isS1Original ? '32' : '034'}
+              className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-right font-mono text-xs text-amber-300 outline-none focus:border-amber-500/70"
+            />
           </div>
-          <label className="mt-2 flex cursor-pointer items-center justify-between rounded border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px] text-slate-300">
-            <span>Diode Bloom Effect</span>
+
+          {/* Leading/Trailing Cab Markers: Series 2 S700 only */}
+          {isSeries2 && (
+            <div className="space-y-1 pt-1">
+              <span className="block text-[10px] text-slate-500">
+                Cab Marker Bars
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                <SegButton
+                  active={sim.isLeadingCab}
+                  onClick={() => sim.setIsLeadingCab(true)}
+                >
+                  Leading (Amber)
+                </SegButton>
+                <SegButton
+                  active={!sim.isLeadingCab}
+                  onClick={() => sim.setIsLeadingCab(false)}
+                >
+                  Trailing (Red)
+                </SegButton>
+              </div>
+            </div>
+          )}
+
+          {/* LED Bloom toggle (all views) */}
+          <label className="mt-1 flex cursor-pointer items-center justify-between rounded border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px] text-slate-300">
+            <span>LED Diode Bloom</span>
             <input
               type="checkbox"
               checked={sim.bloom}
@@ -316,6 +290,78 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
             />
           </label>
         </Section>
+
+        {/* Doors — omitted for Series 1 Original (no door LED strips) */}
+        {hasDoorIndicators && (
+          <Section title="Door LEDs">
+            <div className="space-y-1">
+              <span className="block text-[10px] text-slate-500">Door State</span>
+              <div className="grid grid-cols-5 gap-1">
+                {DOOR_STATES.map((opt) => (
+                  <SegButton
+                    key={opt.value}
+                    active={sim.doorStateOverride === opt.value}
+                    onClick={() => sim.setDoorStateOverride(opt.value)}
+                  >
+                    {opt.label}
+                  </SegButton>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1 pt-1">
+              <span className="block text-[10px] text-slate-500">Platform Side</span>
+              <div className="grid grid-cols-5 gap-1">
+                {DOOR_SIDES.map((opt) => (
+                  <SegButton
+                    key={opt.value}
+                    active={sim.doorSideOverride === opt.value}
+                    onClick={() => sim.setDoorSideOverride(opt.value)}
+                  >
+                    {opt.label}
+                  </SegButton>
+                ))}
+              </div>
+            </div>
+          </Section>
+        )}
+
+        {/* Service Alert Injector (especially for Platform PIMS board) */}
+        {sim.showPlatform && (
+          <Section title="Platform Alerts">
+            <label className="flex cursor-pointer items-center justify-between rounded border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px] text-slate-300">
+              <span>Show Alert Banner</span>
+              <input
+                type="checkbox"
+                checked={sim.alertEnabled}
+                onChange={(e) => sim.setAlertEnabled(e.target.checked)}
+                className="h-3.5 w-3.5 accent-amber-400"
+              />
+            </label>
+
+            {sim.alertEnabled && (
+              <>
+                <div className="grid grid-cols-3 gap-1">
+                  {ALERT_SEVERITIES.map((opt) => (
+                    <SegButton
+                      key={opt.value}
+                      active={sim.alertSeverity === opt.value}
+                      onClick={() => sim.setAlertSeverity(opt.value)}
+                    >
+                      {opt.label}
+                    </SegButton>
+                  ))}
+                </div>
+                <textarea
+                  rows={2}
+                  value={sim.alertText}
+                  onChange={(e) => sim.setAlertText(e.target.value)}
+                  placeholder="Optional custom alert message..."
+                  className="w-full resize-none rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 outline-none focus:border-sky-500/60"
+                />
+              </>
+            )}
+          </Section>
+        )}
       </div>
     </aside>
   );

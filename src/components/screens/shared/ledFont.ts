@@ -1,7 +1,9 @@
 import type { LineId } from '@/lib/types';
 
 /**
- * Compact 5x7 bitmap font for Sound Transit S700 LED dot-matrix displays.
+ * Compact 5x7 bitmap font for Sound Transit Link LED dot-matrix displays.
+ * Includes uppercase A-Z, lowercase a-z (for mixed-case Series 1 E-Suite
+ * interior wall LED), digits, punctuation, and directional glyphs.
  * Each glyph is an array of 7 strings of length 5 ('#' = lit, '.' = unlit).
  */
 export const LED_FONT_5X7: Readonly<Record<string, readonly string[]>> = {
@@ -32,6 +34,32 @@ export const LED_FONT_5X7: Readonly<Record<string, readonly string[]>> = {
   X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
   Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
   Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
+  a: ['.....', '.....', '.###.', '....#', '.####', '#...#', '.####'],
+  b: ['#....', '#....', '####.', '#...#', '#...#', '#...#', '####.'],
+  c: ['.....', '.....', '.####', '#....', '#....', '#....', '.####'],
+  d: ['....#', '....#', '.####', '#...#', '#...#', '#...#', '.####'],
+  e: ['.....', '.....', '.###.', '#...#', '#####', '#....', '.####'],
+  f: ['..##.', '.#..#', '.#...', '####.', '.#...', '.#...', '.#...'],
+  g: ['.....', '.####', '#...#', '#...#', '.####', '....#', '.###.'],
+  h: ['#....', '#....', '####.', '#...#', '#...#', '#...#', '#...#'],
+  i: ['..#..', '.....', '.##..', '..#..', '..#..', '..#..', '.###.'],
+  j: ['...#.', '.....', '..##.', '...#.', '...#.', '#..#.', '.##..'],
+  k: ['#....', '#....', '#..#.', '#.#..', '##...', '#.#..', '#..#.'],
+  l: ['.##..', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+  m: ['.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#...#'],
+  n: ['.....', '.....', '####.', '#...#', '#...#', '#...#', '#...#'],
+  o: ['.....', '.....', '.###.', '#...#', '#...#', '#...#', '.###.'],
+  p: ['.....', '####.', '#...#', '#...#', '####.', '#....', '#....'],
+  q: ['.....', '.####', '#...#', '#...#', '.####', '....#', '....#'],
+  r: ['.....', '.....', '#.###', '##...', '#....', '#....', '#....'],
+  s: ['.....', '.....', '.####', '#....', '.###.', '....#', '####.'],
+  t: ['.#...', '.#...', '####.', '.#...', '.#...', '.#..#', '..##.'],
+  u: ['.....', '.....', '#...#', '#...#', '#...#', '#..##', '.##.#'],
+  v: ['.....', '.....', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
+  w: ['.....', '.....', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
+  x: ['.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  y: ['.....', '#...#', '#...#', '#...#', '.####', '....#', '.###.'],
+  z: ['.....', '.....', '#####', '...#.', '..#..', '.#...', '#####'],
   '0': ['.###.', '#..##', '#.#.#', '#.#.#', '##..#', '#...#', '.###.'],
   '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
   '2': ['.###.', '#...#', '....#', '..##.', '.#...', '#....', '#####'],
@@ -75,6 +103,7 @@ export const LED_LIT_MASK = 0x01000000;
 
 /**
  * Sound Transit line colors matching src/data/generated/routes.json.
+ * UNVERIFIED: approximate sampled hex color
  */
 export const LINE_COLORS: Readonly<Record<LineId, { bg: string; fg: string }>> = {
   '1': { bg: '#28813f', fg: '#ffffff' },
@@ -83,6 +112,7 @@ export const LINE_COLORS: Readonly<Record<LineId, { bg: string; fg: string }>> =
 
 export const ALERT_COLORS = {
   severe: '#ef4444',
+  emergency: '#dc2626',
   warning: '#f59e0b',
   info: '#38bdf8',
 } as const;
@@ -94,8 +124,9 @@ export function hexToPackedRgb(hex: string): number {
   return LED_LIT_MASK | (num & 0xffffff);
 }
 
-export function normalizeLedText(text: string): string {
-  return text.toUpperCase().replace(/[^A-Z0-9\-\/.:,!'&()+#?_<>←→↑↓◂▸• ]/g, ' ');
+export function normalizeLedText(text: string, preserveCase = false): string {
+  const source = preserveCase ? text : text.toUpperCase();
+  return source.replace(/[^A-Za-z0-9\-\/.:,!'&()+#?_<>←→↑↓◂▸• ]/g, ' ');
 }
 
 export function measureLedText(text: string, spacing = 1): number {
@@ -115,10 +146,11 @@ export function drawGlyphToBuffer(
   y: number,
   packedColor: number,
   clipMinX = 0,
-  clipMaxX = cols
+  clipMaxX = cols,
+  preserveCase = false
 ): void {
-  const upper = char.toUpperCase();
-  const glyph = LED_FONT_5X7[upper] ?? LED_FONT_5X7[' '];
+  const key = preserveCase ? char : char.toUpperCase();
+  const glyph = LED_FONT_5X7[key] ?? LED_FONT_5X7[char.toUpperCase()] ?? LED_FONT_5X7[' '];
   for (let row = 0; row < GLYPH_HEIGHT; row += 1) {
     const py = y + row;
     if (py < 0 || py >= rows) continue;
@@ -146,16 +178,28 @@ export function drawTextToBuffer(
   packedColor: number,
   spacing = 1,
   clipMinX = 0,
-  clipMaxX = cols
+  clipMaxX = cols,
+  preserveCase = false
 ): void {
-  const safe = normalizeLedText(text);
+  const safe = normalizeLedText(text, preserveCase);
   let cursorX = Math.round(x);
   const baseY = Math.round(y);
   const step = GLYPH_WIDTH + spacing;
   for (let i = 0; i < safe.length; i += 1) {
     if (cursorX >= clipMaxX) break;
     if (cursorX + GLYPH_WIDTH > clipMinX) {
-      drawGlyphToBuffer(buffer, cols, rows, safe[i], cursorX, baseY, packedColor, clipMinX, clipMaxX);
+      drawGlyphToBuffer(
+        buffer,
+        cols,
+        rows,
+        safe[i],
+        cursorX,
+        baseY,
+        packedColor,
+        clipMinX,
+        clipMaxX,
+        preserveCase
+      );
     }
     cursorX += step;
   }
@@ -175,23 +219,48 @@ export function drawScrollingTextToBuffer(
   clipMaxX: number,
   tick: number,
   spacing = 1,
-  gapCols = 24
+  gapCols = 24,
+  preserveCase = false
 ): void {
-  const safe = normalizeLedText(text).trim();
+  const safe = normalizeLedText(text, preserveCase).trim();
   if (!safe) return;
   const viewWidth = clipMaxX - clipMinX;
   const textWidth = measureLedText(safe, spacing);
 
   if (textWidth <= viewWidth) {
     const startX = clipMinX + Math.floor((viewWidth - textWidth) / 2);
-    drawTextToBuffer(buffer, cols, rows, safe, startX, y, packedColor, spacing, clipMinX, clipMaxX);
+    drawTextToBuffer(
+      buffer,
+      cols,
+      rows,
+      safe,
+      startX,
+      y,
+      packedColor,
+      spacing,
+      clipMinX,
+      clipMaxX,
+      preserveCase
+    );
     return;
   }
 
   const cycle = textWidth + gapCols;
   const offset = Math.floor(tick) % cycle;
   const startX = clipMinX - offset;
-  drawTextToBuffer(buffer, cols, rows, safe, startX, y, packedColor, spacing, clipMinX, clipMaxX);
+  drawTextToBuffer(
+    buffer,
+    cols,
+    rows,
+    safe,
+    startX,
+    y,
+    packedColor,
+    spacing,
+    clipMinX,
+    clipMaxX,
+    preserveCase
+  );
   if (startX + textWidth + gapCols < clipMaxX) {
     drawTextToBuffer(
       buffer,
@@ -203,13 +272,14 @@ export function drawScrollingTextToBuffer(
       packedColor,
       spacing,
       clipMinX,
-      clipMaxX
+      clipMaxX,
+      preserveCase
     );
   }
 }
 
 /**
- * Draws a filled circular RGB line bullet with centered crisp digit ('1' or '2').
+ * Draws a filled circular RGB line bullet with centered digit ('1' or '2').
  */
 export function drawLineBulletToBuffer(
   buffer: Uint32Array,
@@ -246,29 +316,35 @@ export function drawLineBulletToBuffer(
 }
 
 /**
- * Greedy word-wrap into at most maxLines lines that fit maxWidth pixels.
+ * Draws a solid rectangular/square RGB line block with centered digit ('1' or '2').
+ * Used on Series 2 S700 front exterior LED brow.
  */
-export function wrapLedText(text: string, maxWidth: number, maxLines = 2, spacing = 1): string[] {
-  const clean = normalizeLedText(text).replace(/\s+/g, ' ').trim();
-  if (!clean) return [];
-  if (measureLedText(clean, spacing) <= maxWidth || maxLines <= 1) return [clean];
+export function drawLineSquareToBuffer(
+  buffer: Uint32Array,
+  cols: number,
+  rows: number,
+  lineId: LineId,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): void {
+  const palette = LINE_COLORS[lineId];
+  const bg = hexToPackedRgb(palette.bg);
+  const fg = hexToPackedRgb(palette.fg);
+  const x0 = Math.max(0, Math.floor(x));
+  const y0 = Math.max(0, Math.floor(y));
+  const x1 = Math.min(cols, Math.ceil(x + width));
+  const y1 = Math.min(rows, Math.ceil(y + height));
 
-  const words = clean.split(' ');
-  const lines: string[] = [];
-  let current = '';
-
-  for (let i = 0; i < words.length; i += 1) {
-    const word = words[i];
-    const candidate = current ? `${current} ${word}` : word;
-    if (!current || measureLedText(candidate, spacing) <= maxWidth) {
-      current = candidate;
-    } else if (lines.length + 1 < maxLines) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = candidate;
+  for (let py = y0; py < y1; py += 1) {
+    const rowOffset = py * cols;
+    for (let px = x0; px < x1; px += 1) {
+      buffer[rowOffset + px] = bg;
     }
   }
-  if (current) lines.push(current);
-  return lines;
+
+  const digitX = Math.round(x + (width - GLYPH_WIDTH) / 2);
+  const digitY = Math.round(y + (height - GLYPH_HEIGHT) / 2);
+  drawGlyphToBuffer(buffer, cols, rows, lineId, digitX, digitY, fg, 0, cols);
 }

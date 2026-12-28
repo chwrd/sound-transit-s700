@@ -12,6 +12,16 @@ export type LcdSlide = 'alerts' | 'etas' | 'transfers';
 
 export type AppMode = 'sim' | 'live';
 
+export type FleetSeries = 'series1' | 'series2';
+
+export type TrainView =
+  | { series: 'series2'; variant: 'pims' | 'classic' }
+  | { series: 'series1'; variant: 'original' | 'esuite' };
+
+export type AlertSeverity = 'info' | 'warning' | 'emergency';
+
+export type DoorState = 'closed' | 'opening' | 'open' | 'closing';
+
 export type TransferMode =
   | 'rail'
   | 'bus'
@@ -32,6 +42,9 @@ export interface TransferBadge {
 export interface StationMeta {
   stopId: string;
   shortDisplayName: string;
+  stationCode?: string;
+  sharedLines?: LineId[];
+  servesAirport?: boolean;
   doorSide: Record<DirectionId, DoorSide>;
   transfers: TransferBadge[];
   zone?: string;
@@ -50,7 +63,7 @@ export interface EtaEntry {
 
 export interface ServiceAlert {
   id: string;
-  severity: 'info' | 'warning' | 'severe';
+  severity: 'info' | 'warning' | 'severe' | 'emergency';
   header: string;
   description: string;
   affectedLines: LineId[];
@@ -63,6 +76,8 @@ export interface ServiceAlert {
 export interface TrainSnapshot {
   id: string;
   vehicleId?: string;
+  carNumber?: string;
+  isLeadingCab?: boolean;
   tripId?: string;
   runNumber?: string;
   lineId: LineId;
@@ -77,8 +92,13 @@ export interface TrainSnapshot {
   currentStopIndex: number;
   totalStops: number;
   progressToNextStop: number;
+  stationCode?: string;
+  sharedLines?: LineId[];
+  connectToLine?: LineId | null;
+  servesAirport?: boolean;
   doorSide: DoorSide;
   doorsOpen: boolean;
+  doorState?: DoorState;
   etas: EtaEntry[];
   alerts: ServiceAlert[];
   transfers: TransferBadge[];
@@ -94,8 +114,16 @@ export interface TrainSnapshot {
 export interface DebugOverrides {
   ledColorMode?: LedColorMode;
   lockedSlide?: LcdSlide | null;
+  trainView?: TrainView;
+  showPlatform?: boolean;
   doorSide?: DoorSide;
   doorsOpen?: boolean;
+  doorState?: DoorState;
+  isLeadingCab?: boolean;
+  runNumber?: string;
+  alertSeverity?: AlertSeverity;
+  alertText?: string;
+  bloom?: boolean;
   phase?: VehiclePhase;
   headsign?: string;
   lineId?: LineId;
@@ -103,6 +131,31 @@ export interface DebugOverrides {
   forceAlertBanner?: boolean;
   timeScale?: number;
   paused?: boolean;
+}
+
+/**
+ * Infers fleet series from a OneBusAway/GTFS vehicle ID or car number.
+ * Extracts the numeric car portion after any agency prefix (e.g. `40_237B` -> `237`).
+ * - 100-199 -> 'series1' (Kinkisharyo)
+ * - 200-399 -> 'series2' (Siemens S700)
+ * - anything else -> null
+ */
+export function inferSeriesFromVehicleId(
+  vehicleId?: string | null
+): FleetSeries | null {
+  if (!vehicleId) return null;
+  const trimmed = vehicleId.trim();
+  if (!trimmed) return null;
+  const afterPrefix = trimmed.includes('_')
+    ? trimmed.slice(trimmed.lastIndexOf('_') + 1)
+    : trimmed;
+  const match = afterPrefix.match(/(\d+)/);
+  if (!match) return null;
+  const num = Number.parseInt(match[1], 10);
+  if (!Number.isFinite(num)) return null;
+  if (num >= 100 && num <= 199) return 'series1';
+  if (num >= 200 && num <= 399) return 'series2';
+  return null;
 }
 
 export interface RouteTerminus {
@@ -128,6 +181,39 @@ export interface StopData {
   lon: number;
   lineIds: LineId[];
   sequences: Partial<Record<LineId, Partial<Record<DirectionId, number>>>>;
+}
+
+export interface BaseLedScreenProps {
+  snapshot: TrainSnapshot;
+  bloom?: boolean;
+  className?: string;
+}
+
+export interface S2OverheadLcdProps {
+  snapshot: TrainSnapshot;
+  stops: StopData[];
+  stationMeta: Record<string, StationMeta>;
+  className?: string;
+}
+
+export interface S1OverheadLcdProps {
+  snapshot: TrainSnapshot;
+  stops: StopData[];
+  stationMeta: Record<string, StationMeta>;
+  className?: string;
+}
+
+export interface DoorIndicatorProps {
+  snapshot: TrainSnapshot;
+  doorState?: DoorState;
+  className?: string;
+}
+
+export interface PlatformPimsBoardProps {
+  snapshot: TrainSnapshot;
+  lineFilter?: LineId | 'all';
+  alertSeverityOverride?: AlertSeverity | null;
+  className?: string;
 }
 
 export interface FrontLedSignProps {

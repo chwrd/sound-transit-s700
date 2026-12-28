@@ -5,17 +5,18 @@ import routesJson from '@/data/generated/routes.json';
 import stopsJson from '@/data/generated/stops.json';
 import stationMetaJson from '@/data/stationMeta.json';
 import type {
+  AlertSeverity,
   DirectionId,
   DoorSide,
+  DoorState,
   EtaEntry,
-  LcdSlide,
-  LedColorMode,
   LineId,
   RouteData,
   ServiceAlert,
   StationMeta,
   StopData,
   TrainSnapshot,
+  TrainView,
   VehiclePhase,
 } from '@/lib/types';
 
@@ -38,103 +39,100 @@ export interface SimTrainSeed {
   label: string;
 }
 
+function stopIdx(lineId: LineId, direction: DirectionId, stopId: string): number {
+  const idx = ROUTES[lineId].stopIds[direction].indexOf(stopId);
+  return idx >= 0 ? idx : 0;
+}
+
 export const SIM_TRAINS: SimTrainSeed[] = [
   {
-    id: 'sim-1-101',
-    runNumber: '101',
-    vehicleId: 'S700-204',
+    id: 'sim-1-034',
+    runNumber: '034',
+    vehicleId: 'S700-237B',
     lineId: '1',
     direction: 'NB',
-    startIndex: 13, // Westlake
+    startIndex: stopIdx('1', 'NB', '40_99901'), // Westlake (51 -> 50 -> 49)
     startPhase: 'IN_TRANSIT_TO',
-    label: 'Run 101 · NB (Westlake)',
+    label: 'Run 034 · NB (Westlake)',
   },
   {
-    id: 'sim-1-102',
-    runNumber: '102',
-    vehicleId: 'S700-218',
+    id: 'sim-1-005',
+    runNumber: '005',
+    vehicleId: 'S700-254B',
     lineId: '1',
     direction: 'SB',
-    startIndex: 5, // U District
+    startIndex: stopIdx('1', 'SB', '40_99606'), // Roosevelt SB -> Federal Way Downtown
     startPhase: 'INCOMING_AT',
-    label: 'Run 102 · SB (North Seattle)',
+    label: 'Run 005 · SB (Roosevelt)',
   },
   {
-    id: 'sim-1-103',
-    runNumber: '103',
-    vehicleId: 'S700-231',
+    id: 'sim-1-054',
+    runNumber: '054',
+    vehicleId: 'S700-218A',
     lineId: '1',
-    direction: 'NB',
-    startIndex: 1, // SeaTac/Airport
-    startPhase: 'STOPPED_AT',
-    label: 'Run 103 · NB (SeaTac/Airport)',
+    direction: 'SB',
+    startIndex: stopIdx('1', 'SB', '40_99603'), // Capitol Hill SB (48 >> 49 -> 50)
+    startPhase: 'IN_TRANSIT_TO',
+    label: 'Run 054 · SB (Capitol Hill)',
   },
   {
-    id: 'sim-2-201',
-    runNumber: '201',
-    vehicleId: 'S700-302',
+    id: 'sim-2-036',
+    runNumber: '036',
+    vehicleId: 'S700-259B',
     lineId: '2',
     direction: 'NB',
-    startIndex: 2, // Bellevue Downtown
+    startIndex: stopIdx('2', 'NB', '40_99509'), // Marymoor Village NB (65 >> 64 -> 63)
     startPhase: 'IN_TRANSIT_TO',
-    label: 'Run 201 · NB (Bellevue)',
+    label: 'Run 036 · NB (Marymoor Village)',
   },
   {
-    id: 'sim-2-202',
-    runNumber: '202',
-    vehicleId: 'S700-309',
+    id: 'sim-2-053',
+    runNumber: '053',
+    vehicleId: 'S700-221A',
     lineId: '2',
     direction: 'SB',
-    startIndex: 1, // Overlake Village
+    startIndex: stopIdx('2', 'SB', '40_99901'), // Westlake SB (49 >> 50 -> 51)
     startPhase: 'INCOMING_AT',
-    label: 'Run 202 · SB (Redmond)',
+    label: 'Run 053 · SB (Westlake)',
   },
   {
-    id: 'sim-2-203',
-    runNumber: '203',
-    vehicleId: 'S700-315',
+    id: 'sim-2-065',
+    runNumber: '065',
+    vehicleId: 'S700-241B',
     lineId: '2',
-    direction: 'NB',
-    startIndex: 0, // South Bellevue
+    direction: 'SB',
+    startIndex: stopIdx('2', 'SB', '40_99503'), // Bellevue Downtown SB -> Downtown Redmond
     startPhase: 'STOPPED_AT',
-    label: 'Run 203 · NB (South Bellevue)',
+    label: 'Run 065 · SB (Bellevue Downtown)',
   },
 ];
 
-export type AlertPresetId = 'none' | 'delay' | 'elevator' | 'single-track' | 'event';
+// Default run number format appropriate to each fleet/variant
+export function defaultRunNumberForView(view: TrainView, seedRun?: string): string {
+  if (view.series === 'series1' && view.variant === 'original') {
+    return '32';
+  }
+  if (view.series === 'series1' && view.variant === 'esuite') {
+    return '054';
+  }
+  return seedRun || '034';
+}
 
-const ALERT_PRESETS: Record<Exclude<AlertPresetId, 'none'>, (lineId: LineId) => ServiceAlert> = {
-  delay: (lineId) => ({
-    id: `sim-alert-delay-${lineId}`,
-    severity: 'warning',
-    header: `${lineId} Line experiencing 8–10 min delays`,
+const DEFAULT_ALERT_TEXT: Record<AlertSeverity, (lineId: LineId) => { header: string; description: string }> = {
+  info: (lineId) => ({
+    header: `${lineId} Line service update`,
     description:
-      'Minor signal maintenance is slowing northbound and southbound service. Allow extra travel time and listen for operator announcements.',
-    affectedLines: [lineId],
+      'Normal Link light rail service is operating with scheduled headways. Please check overhead signs before boarding.',
   }),
-  elevator: (lineId) => ({
-    id: `sim-alert-elevator-${lineId}`,
-    severity: 'info',
-    header: 'Westlake elevator out of service',
+  warning: (lineId) => ({
+    header: `${lineId} Line delays`,
     description:
-      'The south mezzanine elevator at Westlake Station is temporarily out of service for scheduled inspection. Use the north entrance elevator.',
-    affectedLines: [lineId],
-    affectedStopIds: ['40_99901'],
+      'Signal maintenance is causing minor delays in both directions. Allow an extra 8 to 10 minutes for travel.',
   }),
-  'single-track': (lineId) => ({
-    id: `sim-alert-single-${lineId}`,
-    severity: 'severe',
-    header: `Single-tracking near downtown segment`,
-    description: `All ${lineId} Line trains are operating on a single track between stations. Expect 15 minute headways and check platform signs before boarding.`,
-    affectedLines: [lineId],
-  }),
-  event: (lineId) => ({
-    id: `sim-alert-event-${lineId}`,
-    severity: 'info',
-    header: 'Extra event trains operating',
+  emergency: (lineId) => ({
+    header: `Emergency on ${lineId} Line`,
     description:
-      'Additional 4-car Link trains are in service following tonight’s stadium event. Please move to the center of the car when boarding.',
-    affectedLines: [lineId],
+      'Emergency response is active ahead. Remain onboard and listen for operator and station staff instructions.',
   }),
 };
 
@@ -147,7 +145,7 @@ const PHASE_DURATION_S: Record<VehiclePhase, number> = {
 
 const PHASE_ORDER: VehiclePhase[] = ['IN_TRANSIT_TO', 'INCOMING_AT', 'STOPPED_AT'];
 
-export function getNextPhase(phase: VehiclePhase): VehiclePhase {
+function getNextPhase(phase: VehiclePhase): VehiclePhase {
   const idx = PHASE_ORDER.indexOf(phase);
   return PHASE_ORDER[(idx + 1) % PHASE_ORDER.length];
 }
@@ -174,7 +172,14 @@ function buildInitialTrainStates(): Record<string, TrainRuntimeState> {
   return map;
 }
 
+export const DEFAULT_TRAIN_VIEW: TrainView = { series: 'series2', variant: 'pims' };
+
 export interface UseSimulatedTrainResult {
+  trainView: TrainView;
+  setTrainView: (view: TrainView) => void;
+  showPlatform: boolean;
+  setShowPlatform: (show: boolean) => void;
+  togglePlatform: () => void;
   lineId: LineId;
   setLineId: (lineId: LineId) => void;
   availableTrains: SimTrainSeed[];
@@ -198,42 +203,48 @@ export interface UseSimulatedTrainResult {
   setDelayOffsetMinutes: (minutes: number) => void;
   doorSideOverride: 'auto' | DoorSide;
   setDoorSideOverride: (side: 'auto' | DoorSide) => void;
-  doorsOpenOverride: 'auto' | 'open' | 'closed';
-  setDoorsOpenOverride: (state: 'auto' | 'open' | 'closed') => void;
-  forceAlertBanner: boolean;
-  setForceAlertBanner: (force: boolean) => void;
-  alertPreset: AlertPresetId;
-  setAlertPreset: (preset: AlertPresetId) => void;
-  lockedSlide: LcdSlide | null;
-  setLockedSlide: (slide: LcdSlide | null) => void;
-  ledColorMode: LedColorMode;
-  setLedColorMode: (mode: LedColorMode) => void;
+  doorStateOverride: 'auto' | DoorState;
+  setDoorStateOverride: (state: 'auto' | DoorState) => void;
+  isLeadingCab: boolean;
+  setIsLeadingCab: (leading: boolean) => void;
+  runNumberOverride: string;
+  setRunNumberOverride: (run: string) => void;
+  alertEnabled: boolean;
+  setAlertEnabled: (enabled: boolean) => void;
+  alertSeverity: AlertSeverity;
+  setAlertSeverity: (severity: AlertSeverity) => void;
+  alertText: string;
+  setAlertText: (text: string) => void;
   bloom: boolean;
   setBloom: (bloom: boolean) => void;
-  resetDefaults: () => void;
+  reset: () => void;
 }
 
 export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
+  const [trainView, setTrainViewState] = useState<TrainView>(DEFAULT_TRAIN_VIEW);
+  const [showPlatform, setShowPlatform] = useState(false);
+
   const [lineId, setLineIdState] = useState<LineId>('1');
   const [selectedTrainId, setSelectedTrainId] = useState<string>(SIM_TRAINS[0].id);
   const [trainStates, setTrainStates] = useState<Record<string, TrainRuntimeState>>(
     buildInitialTrainStates,
   );
 
-  // Playback & overrides
+  // Playback & hardware overrides
   const [paused, setPaused] = useState(false);
   const [speedMultiplier, setSpeedMultiplier] = useState(1);
   const [phaseOverride, setPhaseOverride] = useState<'auto' | VehiclePhase>('auto');
   const [delayOffsetMinutes, setDelayOffsetMinutes] = useState(0);
   const [doorSideOverride, setDoorSideOverride] = useState<'auto' | DoorSide>('auto');
-  const [doorsOpenOverride, setDoorsOpenOverride] = useState<'auto' | 'open' | 'closed'>('auto');
-  const [forceAlertBanner, setForceAlertBanner] = useState(false);
-  const [alertPreset, setAlertPreset] = useState<AlertPresetId>('none');
-  const [lockedSlide, setLockedSlide] = useState<LcdSlide | null>(null);
-  const [ledColorMode, setLedColorMode] = useState<LedColorMode>('amber');
+  const [doorStateOverride, setDoorStateOverride] = useState<'auto' | DoorState>('auto');
+  const [isLeadingCab, setIsLeadingCab] = useState(true);
+  const [runNumberOverride, setRunNumberOverride] = useState<string>('034');
+  const [alertEnabled, setAlertEnabled] = useState(false);
+  const [alertSeverity, setAlertSeverity] = useState<AlertSeverity>('warning');
+  const [alertText, setAlertText] = useState<string>('');
   const [bloom, setBloom] = useState(true);
 
-  // Safe SSR timestamp — never call new Date() during initial render
+  // Safe SSR timestamp — never call new Date() / Date.now() during initial render
   const [clockIso, setClockIso] = useState<string>('2026-01-01T00:00:00.000Z');
   const [clockEpochMs, setClockEpochMs] = useState<number>(0);
 
@@ -247,6 +258,14 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     return match ?? availableTrains[0];
   }, [availableTrains, selectedTrainId]);
 
+  const setTrainView = useCallback(
+    (nextView: TrainView) => {
+      setTrainViewState(nextView);
+      setRunNumberOverride(defaultRunNumberForView(nextView, activeSeed.runNumber));
+    },
+    [activeSeed.runNumber],
+  );
+
   const setLineId = useCallback((nextLine: LineId) => {
     setLineIdState(nextLine);
     const firstForLine = SIM_TRAINS.find((t) => t.lineId === nextLine);
@@ -255,39 +274,41 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     }
   }, []);
 
-  const advanceTrainOnePhase = useCallback((seed: SimTrainSeed, prev: TrainRuntimeState): TrainRuntimeState => {
-    const route = ROUTES[seed.lineId];
-    const stopList = route.stopIds[prev.direction];
-    const nextPhase = getNextPhase(prev.phase);
+  const advanceTrainOnePhase = useCallback(
+    (seed: SimTrainSeed, prev: TrainRuntimeState): TrainRuntimeState => {
+      const route = ROUTES[seed.lineId];
+      const stopList = route.stopIds[prev.direction];
+      const nextPhase = getNextPhase(prev.phase);
 
-    if (prev.phase === 'STOPPED_AT') {
-      // Advance to next stop, or reverse at terminus
-      if (prev.stopIndex >= stopList.length - 1) {
-        const reversedDir: DirectionId = prev.direction === 'NB' ? 'SB' : 'NB';
-        const reversedList = route.stopIds[reversedDir];
+      if (prev.phase === 'STOPPED_AT') {
+        if (prev.stopIndex >= stopList.length - 1) {
+          const reversedDir: DirectionId = prev.direction === 'NB' ? 'SB' : 'NB';
+          const reversedList = route.stopIds[reversedDir];
+          return {
+            direction: reversedDir,
+            stopIndex: reversedList.length > 1 ? 1 : 0,
+            phase: 'IN_TRANSIT_TO',
+            phaseElapsedS: 0,
+          };
+        }
         return {
-          direction: reversedDir,
-          stopIndex: reversedList.length > 1 ? 1 : 0,
+          direction: prev.direction,
+          stopIndex: prev.stopIndex + 1,
           phase: 'IN_TRANSIT_TO',
           phaseElapsedS: 0,
         };
       }
+
       return {
-        direction: prev.direction,
-        stopIndex: prev.stopIndex + 1,
-        phase: 'IN_TRANSIT_TO',
+        ...prev,
+        phase: nextPhase,
         phaseElapsedS: 0,
       };
-    }
+    },
+    [],
+  );
 
-    return {
-      ...prev,
-      phase: nextPhase,
-      phaseElapsedS: 0,
-    };
-  }, []);
-
-  // Tick loop (only runs on client in useEffect)
+  // Tick loop (client-only inside useEffect)
   useEffect(() => {
     const syncClock = () => {
       const now = Date.now();
@@ -377,20 +398,21 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     });
   }, [activeSeed]);
 
-  const resetDefaults = useCallback(() => {
+  const reset = useCallback(() => {
     setPaused(false);
     setSpeedMultiplier(1);
     setPhaseOverride('auto');
     setDelayOffsetMinutes(0);
     setDoorSideOverride('auto');
-    setDoorsOpenOverride('auto');
-    setForceAlertBanner(false);
-    setAlertPreset('none');
-    setLockedSlide(null);
-    setLedColorMode('amber');
+    setDoorStateOverride('auto');
+    setIsLeadingCab(true);
+    setRunNumberOverride(defaultRunNumberForView(trainView, activeSeed.runNumber));
+    setAlertEnabled(false);
+    setAlertSeverity('warning');
+    setAlertText('');
     setBloom(true);
     setTrainStates(buildInitialTrainStates());
-  }, []);
+  }, [trainView, activeSeed.runNumber]);
 
   const currentState = trainStates[activeSeed.id] ?? {
     direction: activeSeed.direction,
@@ -430,41 +452,63 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
       ? stopIds[Math.min(clampedIndex + 1, totalStops - 1)]
       : stopIds[clampedIndex];
 
-  const targetMeta = STATION_META[nextStopId] ?? STATION_META[currentStopId];
+  // During STOPPED_AT read metadata from currentStopId so door side & transfers match the open platform!
+  const targetStopId = effectivePhase === 'STOPPED_AT' ? currentStopId : nextStopId;
+  const targetMeta = STATION_META[targetStopId] ?? STATION_META[currentStopId];
+
   const autoDoorSide: DoorSide = targetMeta?.doorSide[currentState.direction] ?? 'right';
   const doorSide: DoorSide = doorSideOverride !== 'auto' ? doorSideOverride : autoDoorSide;
 
-  const doorsOpen =
-    doorsOpenOverride === 'auto'
-      ? effectivePhase === 'STOPPED_AT'
-      : doorsOpenOverride === 'open';
+  const doorState: DoorState =
+    doorStateOverride !== 'auto'
+      ? doorStateOverride
+      : effectivePhase === 'STOPPED_AT'
+        ? 'open'
+        : 'closed';
+  const doorsOpen = doorState === 'open' || doorState === 'opening';
+
+  // Verified station metadata fields (never invent 3-digit codes)
+  const stationCode = targetMeta?.stationCode;
+  const sharedLines = targetMeta?.sharedLines;
+  const connectToLine: LineId | null =
+    sharedLines && sharedLines.length > 1
+      ? sharedLines.find((l) => l !== activeSeed.lineId) ?? null
+      : null;
+
+  // Serve airport flag: true on 1 Line southbound toward Angle Lake / SeaTac
+  const servesAirport =
+    activeSeed.lineId === '1' &&
+    currentState.direction === 'SB' &&
+    (targetMeta?.servesAirport === true || clampedIndex <= stopIds.indexOf('40_99913'));
 
   const alerts: ServiceAlert[] = useMemo(() => {
-    const list: ServiceAlert[] = [];
-    if (alertPreset !== 'none') {
-      list.push(ALERT_PRESETS[alertPreset](activeSeed.lineId));
-    } else if (forceAlertBanner) {
-      list.push(ALERT_PRESETS.delay(activeSeed.lineId));
-    }
-    return list;
-  }, [alertPreset, forceAlertBanner, activeSeed.lineId]);
+    if (!alertEnabled) return [];
+    const fallback = DEFAULT_ALERT_TEXT[alertSeverity](activeSeed.lineId);
+    const trimmed = alertText.trim();
+    return [
+      {
+        id: `alert-${alertSeverity}-${activeSeed.lineId}`,
+        severity: alertSeverity,
+        header: fallback.header,
+        description: trimmed || fallback.description,
+        affectedLines: [activeSeed.lineId],
+      },
+    ];
+  }, [alertEnabled, alertSeverity, alertText, activeSeed.lineId]);
 
   const etas: EtaEntry[] = useMemo(() => {
     const result: EtaEntry[] = [];
-    const startIdx = clampedIndex;
-    for (let i = startIdx; i < totalStops && result.length < 6; i += 1) {
+    for (let i = clampedIndex; i < totalStops && result.length < 6; i += 1) {
       const sid = stopIds[i];
       const stop = STOPS_BY_ID[sid];
       const meta = STATION_META[sid];
       const hops = i - clampedIndex;
       const baseMinutes =
-        effectivePhase === 'STOPPED_AT' && hops === 0
+        (effectivePhase === 'STOPPED_AT' || effectivePhase === 'INCOMING_AT') && hops === 0
           ? 0
-          : effectivePhase === 'INCOMING_AT' && hops === 0
-            ? 0
-            : effectivePhase === 'IN_TRANSIT_TO' && hops === 0
-              ? Math.max(1, Math.round((1 - progressToNextStop) * 3))
-              : Math.max(1, hops * 3);
+          : effectivePhase === 'IN_TRANSIT_TO' && hops === 0
+            ? Math.max(1, Math.round((1 - progressToNextStop) * 3))
+            : Math.max(1, hops * 3);
       const etaMinutes =
         effectivePhase === 'STOPPED_AT' && hops === 0
           ? 0
@@ -484,10 +528,10 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     }
     return result;
   }, [
-    effectivePhase,
     clampedIndex,
     totalStops,
     stopIds,
+    effectivePhase,
     progressToNextStop,
     delayOffsetMinutes,
     clockEpochMs,
@@ -506,7 +550,9 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     () => ({
       id: activeSeed.id,
       vehicleId: activeSeed.vehicleId,
-      runNumber: activeSeed.runNumber,
+      carNumber: activeSeed.vehicleId.replace(/^S700-/, ''),
+      isLeadingCab,
+      runNumber: runNumberOverride || activeSeed.runNumber,
       lineId: activeSeed.lineId,
       routeId: route.routeId,
       direction: currentState.direction,
@@ -519,8 +565,13 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
       currentStopIndex: clampedIndex,
       totalStops,
       progressToNextStop,
+      stationCode,
+      sharedLines,
+      connectToLine,
+      servesAirport,
       doorSide,
       doorsOpen,
+      doorState,
       etas,
       alerts,
       transfers: targetMeta?.transfers ?? [],
@@ -533,6 +584,8 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     }),
     [
       activeSeed,
+      isLeadingCab,
+      runNumberOverride,
       route,
       currentState.direction,
       stopIds,
@@ -542,8 +595,13 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
       clampedIndex,
       totalStops,
       progressToNextStop,
+      stationCode,
+      sharedLines,
+      connectToLine,
+      servesAirport,
       doorSide,
       doorsOpen,
+      doorState,
       etas,
       alerts,
       targetMeta,
@@ -559,6 +617,11 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
   );
 
   return {
+    trainView,
+    setTrainView,
+    showPlatform,
+    setShowPlatform,
+    togglePlatform: () => setShowPlatform((s) => !s),
     lineId,
     setLineId,
     availableTrains,
@@ -582,18 +645,20 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     setDelayOffsetMinutes,
     doorSideOverride,
     setDoorSideOverride,
-    doorsOpenOverride,
-    setDoorsOpenOverride,
-    forceAlertBanner,
-    setForceAlertBanner,
-    alertPreset,
-    setAlertPreset,
-    lockedSlide,
-    setLockedSlide,
-    ledColorMode,
-    setLedColorMode,
+    doorStateOverride,
+    setDoorStateOverride,
+    isLeadingCab,
+    setIsLeadingCab,
+    runNumberOverride,
+    setRunNumberOverride,
+    alertEnabled,
+    setAlertEnabled,
+    alertSeverity,
+    setAlertSeverity,
+    alertText,
+    setAlertText,
     bloom,
     setBloom,
-    resetDefaults,
+    reset,
   };
 }

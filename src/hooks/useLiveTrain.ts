@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type {
-  LineId,
-  TrainDetailApiResponse,
-  TrainSnapshot,
-  TrainsApiResponse,
+import {
+  inferSeriesFromVehicleId,
+  type FleetSeries,
+  type LineId,
+  type TrainDetailApiResponse,
+  type TrainSnapshot,
+  type TrainsApiResponse,
 } from '@/lib/types';
 
 const POLL_INTERVAL_MS = 12_000;
@@ -19,6 +21,7 @@ export interface UseLiveTrainOptions {
 export interface UseLiveTrainResult {
   trains: TrainSnapshot[];
   activeSnapshot: TrainSnapshot | null;
+  suggestedSeries: FleetSeries | null;
   loading: boolean;
   error: string | null;
   statusCode: number | null;
@@ -84,7 +87,6 @@ export function useLiveTrain({
         setStale(Boolean(payload?.stale));
         setUpdatedAt(payload?.updatedAt ?? null);
 
-        // Fetch detail for selected train (or first available on this line)
         const desiredId =
           selectedIdRef.current && list.some((t) => t.id === selectedIdRef.current)
             ? selectedIdRef.current
@@ -147,6 +149,10 @@ export function useLiveTrain({
       ? detailTrain
       : detailTrain ?? trains.find((t) => t.id === selectedTrainId) ?? trains[0]) ?? null;
 
+  const suggestedSeries = inferSeriesFromVehicleId(
+    activeSnapshot?.vehicleId ?? activeSnapshot?.carNumber ?? null,
+  );
+
   const isMissingApiKey =
     effectiveStatusCode === 503 ||
     Boolean(effectiveError && /OBA_API_KEY|missing|not configured/i.test(effectiveError));
@@ -154,6 +160,7 @@ export function useLiveTrain({
   return {
     trains,
     activeSnapshot,
+    suggestedSeries,
     loading: effectiveLoading,
     error: effectiveError,
     statusCode: effectiveStatusCode,

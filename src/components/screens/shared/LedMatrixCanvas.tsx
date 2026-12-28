@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import type { LedColorMode } from '@/lib/types';
 import { LED_LIT_MASK } from './ledFont';
 
 export interface LedColorPalette {
@@ -13,31 +12,27 @@ export interface LedColorPalette {
   dimPacked: number;
 }
 
-export function getLedPalette(colorMode: LedColorMode): LedColorPalette {
-  if (colorMode === 'white') {
-    return {
-      primary: '#edf3fa',
-      bright: '#ffffff',
-      dim: '#9fb2c7',
-      primaryPacked: LED_LIT_MASK | 0xedf3fa,
-      brightPacked: LED_LIT_MASK | 0xffffff,
-      dimPacked: LED_LIT_MASK | 0x9fb2c7,
-    };
-  }
-  return {
-    primary: '#ffaa1d',
-    bright: '#ffd166',
-    dim: '#c97810',
-    primaryPacked: LED_LIT_MASK | 0xffaa1d,
-    brightPacked: LED_LIT_MASK | 0xffd166,
-    dimPacked: LED_LIT_MASK | 0xc97810,
-  };
-}
+export const AMBER_LED_PALETTE: LedColorPalette = {
+  primary: '#ffaa1d',
+  bright: '#ffd166',
+  dim: '#c97810',
+  primaryPacked: LED_LIT_MASK | 0xffaa1d,
+  brightPacked: LED_LIT_MASK | 0xffd166,
+  dimPacked: LED_LIT_MASK | 0xc97810,
+};
+
+export const RED_LED_PALETTE: LedColorPalette = {
+  primary: '#ef4444',
+  bright: '#f87171',
+  dim: '#991b1b',
+  primaryPacked: LED_LIT_MASK | 0xef4444,
+  brightPacked: LED_LIT_MASK | 0xf87171,
+  dimPacked: LED_LIT_MASK | 0x991b1b,
+};
 
 export interface LedMatrixCanvasProps {
   cols: number;
   rows: number;
-  colorMode: LedColorMode;
   bloom?: boolean;
   /** Draws into the reusable Uint32Array buffer (0 = unlit, LED_LIT_MASK | 0xRRGGBB = lit). */
   renderFrame: (buffer: Uint32Array, cols: number, rows: number, tick: number) => void;
@@ -67,7 +62,6 @@ function packedToRgbString(packed: number, alpha = 1): string {
 export function LedMatrixCanvas({
   cols,
   rows,
-  colorMode,
   bloom = true,
   renderFrame,
   ticksPerSecond = 14,
@@ -93,7 +87,7 @@ export function LedMatrixCanvas({
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
-    // Pre-render the dark LED louver background and dim unlit circular sockets once.
+    // Pre-render recessed dark circular LED sockets once per geometry change.
     const socketCanvas = document.createElement('canvas');
     socketCanvas.width = width;
     socketCanvas.height = height;
@@ -102,13 +96,11 @@ export function LedMatrixCanvas({
       sCtx.fillStyle = '#07080a';
       sCtx.fillRect(0, 0, width, height);
 
-      // Subtle dark horizontal PCB bezel lines between LED rows
       sCtx.fillStyle = '#0c0e12';
       for (let row = 0; row < rows; row += 1) {
         sCtx.fillRect(0, row * CELL_PITCH, width, CELL_PITCH - 1);
       }
 
-      // Recessed circular unlit LED diodes
       sCtx.fillStyle = '#171a20';
       for (let row = 0; row < rows; row += 1) {
         const cy = row * CELL_PITCH + CELL_PITCH * 0.5;
@@ -120,7 +112,6 @@ export function LedMatrixCanvas({
         }
       }
 
-      // Subtle inner unlit lens highlight
       sCtx.fillStyle = '#1f232b';
       for (let row = 0; row < rows; row += 1) {
         const cy = row * CELL_PITCH + CELL_PITCH * 0.5 - 0.35;
@@ -165,7 +156,6 @@ export function LedMatrixCanvas({
         }
       }
 
-      // Pass 1: subtle LED bloom halo (batched per color for performance)
       if (bloom && haloBuckets.size > 0) {
         haloBuckets.forEach((coords, rgb) => {
           ctx.fillStyle = packedToRgbString(rgb, 0.22);
@@ -180,7 +170,6 @@ export function LedMatrixCanvas({
         });
       }
 
-      // Pass 2: crisp lit circular diodes
       coreBuckets.forEach((coords, rgb) => {
         ctx.fillStyle = packedToRgbString(rgb, 1);
         ctx.beginPath();
@@ -193,7 +182,6 @@ export function LedMatrixCanvas({
         ctx.fill();
       });
 
-      // Pass 3: subtle hot specular center on lit diodes
       if (coreBuckets.size > 0) {
         ctx.fillStyle = 'rgba(255,255,255,0.28)';
         ctx.beginPath();
@@ -209,7 +197,7 @@ export function LedMatrixCanvas({
       }
     };
 
-    // Draw initial deterministic frame (tick 0) immediately.
+    // Initial deterministic frame (tick 0) avoids SSR/hydration mismatch.
     drawMatrix(0);
     lastDrawnTick = 0;
     redrawRef.current = () => {
@@ -237,7 +225,7 @@ export function LedMatrixCanvas({
       redrawRef.current = null;
       window.cancelAnimationFrame(rafId);
     };
-  }, [cols, rows, width, height, bloom, colorMode, ticksPerSecond, animated]);
+  }, [cols, rows, width, height, bloom, ticksPerSecond, animated]);
 
   return (
     <div

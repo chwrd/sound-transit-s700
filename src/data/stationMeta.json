@@ -1,18 +1,113 @@
 {
+  "40_99917": {
+    "stopId": "40_99917",
+    "shortDisplayName": "Federal Way Downtown",
+    "stationCode": "68",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "rapidride-a", "label": "A Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "st-express-578", "label": "ST 578", "mode": "bus", "color": "#28813f" },
+      { "id": "federal-way-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "South King County",
+    "notes": "1 Line southern terminus (Federal Way Link Extension)."
+  },
+  "40_99916": {
+    "stopId": "40_99916",
+    "shortDisplayName": "Star Lake",
+    "stationCode": "67",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "rapidride-a", "label": "A Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "star-lake-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "South King County"
+  },
+  "40_99915": {
+    "stopId": "40_99915",
+    "shortDisplayName": "Kent Des Moines",
+    "stationCode": "66",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "rapidride-a", "label": "A Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "kdm-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "South King County"
+  },
+  "40_99612": {
+    "stopId": "40_99612",
+    "shortDisplayName": "Pinehurst",
+    "stationCode": "44",
+    "sharedLines": ["1", "2"],
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-65", "label": "KC 65", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "North Seattle",
+    "notes": "Infill station at NE 130th St."
+  },
+  "40_99511": {
+    "stopId": "40_99511",
+    "shortDisplayName": "Judkins Park",
+    "stationCode": "54",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "metro-7", "label": "KC 7", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
+      { "id": "metro-48", "label": "KC 48", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
+    ],
+    "zone": "Seattle Central"
+  },
+  "40_99512": {
+    "stopId": "40_99512",
+    "shortDisplayName": "Mercer Island",
+    "stationCode": "55",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "st-express-550", "label": "ST 550", "mode": "bus", "color": "#28813f" },
+      { "id": "mercer-island-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Eastside"
+  },
+  "40_99509": {
+    "stopId": "40_99509",
+    "shortDisplayName": "Marymoor Village",
+    "stationCode": "64",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "rapidride-b", "label": "B Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "marymoor-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
+    ],
+    "zone": "Eastside"
+  },
+  "40_99510": {
+    "stopId": "40_99510",
+    "shortDisplayName": "Downtown Redmond",
+    "stationCode": "65",
+    "doorSide": { "NB": "left", "SB": "right" },
+    "transfers": [
+      { "id": "rapidride-b", "label": "B Line", "mode": "bus", "color": "#d6083b" },
+      { "id": "st-express-545", "label": "ST 545", "mode": "bus", "color": "#28813f" }
+    ],
+    "zone": "Eastside",
+    "notes": "2 Line eastern terminus (Downtown Redmond Link Extension)."
+  },
   "40_99914": {
     "stopId": "40_99914",
     "shortDisplayName": "Angle Lake",
+    "stationCode": "65",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "rapidride-a", "label": "A Line", "mode": "bus", "color": "#d6083b" },
       { "id": "angle-lake-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
     ],
     "zone": "South King County",
-    "notes": "1 Line southern terminus; elevated center platform."
+    "notes": "Elevated center platform."
   },
   "40_99913": {
     "stopId": "40_99913",
     "shortDisplayName": "SeaTac/Airport",
+    "stationCode": "64",
+    "servesAirport": true,
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "sea-airport", "label": "SEA Airport", "mode": "airport", "color": "#003366" },
@@ -25,6 +120,7 @@
   "40_99912": {
     "stopId": "40_99912",
     "shortDisplayName": "Tukwila Int'l Blvd",
+    "stationCode": "63",
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "rapidride-a", "label": "A Line", "mode": "bus", "color": "#d6083b" },
@@ -36,6 +132,7 @@
   "40_99911": {
     "stopId": "40_99911",
     "shortDisplayName": "Rainier Beach",
+    "stationCode": "61",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-7", "label": "KC 7", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -46,6 +143,7 @@
   "40_99910": {
     "stopId": "40_99910",
     "shortDisplayName": "Othello",
+    "stationCode": "60",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-36", "label": "KC 36", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -56,6 +154,7 @@
   "40_99909": {
     "stopId": "40_99909",
     "shortDisplayName": "Columbia City",
+    "stationCode": "58",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-50", "label": "KC 50", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
@@ -65,6 +164,7 @@
   "40_99908": {
     "stopId": "40_99908",
     "shortDisplayName": "Mount Baker",
+    "stationCode": "57",
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "metro-7", "label": "KC 7", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -75,6 +175,7 @@
   "40_99907": {
     "stopId": "40_99907",
     "shortDisplayName": "Beacon Hill",
+    "stationCode": "56",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-36", "label": "KC 36", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -85,6 +186,7 @@
   "40_99906": {
     "stopId": "40_99906",
     "shortDisplayName": "SODO",
+    "stationCode": "55",
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "metro-21", "label": "KC 21", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -95,6 +197,7 @@
   "40_99905": {
     "stopId": "40_99905",
     "shortDisplayName": "Stadium",
+    "stationCode": "54",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-50", "label": "KC 50", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
@@ -105,6 +208,8 @@
   "40_99904": {
     "stopId": "40_99904",
     "shortDisplayName": "Int'l District",
+    "stationCode": "53",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "sounder-s", "label": "S Line", "mode": "rail", "color": "#005a8b" },
@@ -118,6 +223,8 @@
   "40_99903": {
     "stopId": "40_99903",
     "shortDisplayName": "Pioneer Square",
+    "stationCode": "52",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "wsf-colman", "label": "Ferries", "mode": "ferry", "color": "#007a5e" },
@@ -130,6 +237,8 @@
   "40_99902": {
     "stopId": "40_99902",
     "shortDisplayName": "Symphony",
+    "stationCode": "51",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "rapidride-c", "label": "C Line", "mode": "bus", "color": "#d6083b" },
@@ -141,6 +250,8 @@
   "40_99901": {
     "stopId": "40_99901",
     "shortDisplayName": "Westlake",
+    "stationCode": "50",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "monorail", "label": "Monorail", "mode": "rail", "color": "#4f46e5" },
@@ -153,6 +264,8 @@
   "40_99603": {
     "stopId": "40_99603",
     "shortDisplayName": "Capitol Hill",
+    "stationCode": "49",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "streetcar-fh", "label": "FHSC", "mode": "streetcar", "color": "#e35205" },
@@ -164,6 +277,8 @@
   "40_99604": {
     "stopId": "40_99604",
     "shortDisplayName": "Univ of Washington",
+    "stationCode": "48",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-43", "label": "KC 43", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -175,6 +290,8 @@
   "40_99605": {
     "stopId": "40_99605",
     "shortDisplayName": "U District",
+    "stationCode": "47",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-44", "label": "KC 44", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -185,6 +302,8 @@
   "40_99606": {
     "stopId": "40_99606",
     "shortDisplayName": "Roosevelt",
+    "stationCode": "46",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-62", "label": "KC 62", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -195,6 +314,8 @@
   "40_99607": {
     "stopId": "40_99607",
     "shortDisplayName": "Northgate",
+    "stationCode": "45",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-40", "label": "KC 40", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -206,6 +327,8 @@
   "40_99608": {
     "stopId": "40_99608",
     "shortDisplayName": "Shoreline S/148th",
+    "stationCode": "43",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-331", "label": "KC 331", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -216,6 +339,8 @@
   "40_99609": {
     "stopId": "40_99609",
     "shortDisplayName": "Shoreline N/185th",
+    "stationCode": "42",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-331", "label": "KC 331", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -226,6 +351,8 @@
   "40_99610": {
     "stopId": "40_99610",
     "shortDisplayName": "Mountlake Terrace",
+    "stationCode": "41",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "ct-112", "label": "CT 112", "mode": "bus", "color": "#0284c7" },
@@ -236,6 +363,8 @@
   "40_99611": {
     "stopId": "40_99611",
     "shortDisplayName": "Lynnwood City Ctr",
+    "stationCode": "40",
+    "sharedLines": ["1", "2"],
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "ct-swift-orange", "label": "Swift Orange", "mode": "bus", "color": "#ea580c" },
@@ -248,17 +377,19 @@
   "40_99501": {
     "stopId": "40_99501",
     "shortDisplayName": "South Bellevue",
+    "stationCode": "56",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "st-express-550", "label": "ST 550", "mode": "bus", "color": "#28813f" },
       { "id": "s-bellevue-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
     ],
     "zone": "Eastside",
-    "notes": "2 Line western/southern terminus."
+    "notes": "Eastside transfer hub."
   },
   "40_99502": {
     "stopId": "40_99502",
     "shortDisplayName": "East Main",
+    "stationCode": "57",
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "metro-240", "label": "KC 240", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
@@ -268,6 +399,7 @@
   "40_99503": {
     "stopId": "40_99503",
     "shortDisplayName": "Bellevue Downtown",
+    "stationCode": "58",
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "rapidride-b", "label": "B Line", "mode": "bus", "color": "#d6083b" },
@@ -279,6 +411,7 @@
   "40_99504": {
     "stopId": "40_99504",
     "shortDisplayName": "Wilburton",
+    "stationCode": "59",
     "doorSide": { "NB": "right", "SB": "left" },
     "transfers": [
       { "id": "metro-271", "label": "KC 271", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
@@ -288,6 +421,7 @@
   "40_99505": {
     "stopId": "40_99505",
     "shortDisplayName": "Spring District",
+    "stationCode": "60",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-226", "label": "KC 226", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
@@ -297,6 +431,7 @@
   "40_99506": {
     "stopId": "40_99506",
     "shortDisplayName": "BelRed",
+    "stationCode": "61",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-226", "label": "KC 226", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" },
@@ -307,6 +442,7 @@
   "40_99507": {
     "stopId": "40_99507",
     "shortDisplayName": "Overlake Village",
+    "stationCode": "62",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "metro-245", "label": "KC 245", "mode": "bus", "color": "#f59e0b", "textColor": "#111827" }
@@ -316,6 +452,7 @@
   "40_99508": {
     "stopId": "40_99508",
     "shortDisplayName": "Redmond Tech",
+    "stationCode": "63",
     "doorSide": { "NB": "left", "SB": "right" },
     "transfers": [
       { "id": "rapidride-b", "label": "B Line", "mode": "bus", "color": "#d6083b" },
@@ -324,6 +461,6 @@
       { "id": "redmond-tech-pr", "label": "P&R", "mode": "park-and-ride", "color": "#374151" }
     ],
     "zone": "Eastside",
-    "notes": "2 Line eastern terminus."
+    "notes": "Connects to Microsoft campus and RapidRide B Line."
   }
 }

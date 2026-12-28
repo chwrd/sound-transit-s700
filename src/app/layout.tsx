@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sound Transit S700 PIMS",
+  title: "Sound Transit Link Light Rail Display Mockup (Series 1 & Series 2)",
   description:
-    "Siemens S700 light rail vehicle Passenger Information Management System simulator showcasing exterior LED destination signs and interior LCD displays for Sound Transit Link 1 & 2 Lines.",
+    "Fleet-accurate Sound Transit Link light rail passenger information display simulator for Series 2 (Siemens S700: PIMS & Classic) and Series 1 (Kinkisharyo: Original & E-Suite), plus station Platform PIMS.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
