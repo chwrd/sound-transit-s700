@@ -121,6 +121,12 @@ describe('DebugDrawer view-scoped controls', () => {
     expect(screen.getByText('Door LEDs')).toBeInTheDocument();
     expect(screen.queryByText('Platform Alerts')).not.toBeInTheDocument();
 
+    // Active train selector lists all 7 seeded 1 Line runs and switches selection
+    const trainSelect = screen.getByLabelText(/Active Train \(7 on 1 Line\)/i) as HTMLSelectElement;
+    expect(trainSelect.options).toHaveLength(7);
+    fireEvent.change(trainSelect, { target: { value: 'sim-1-041' } });
+    expect(result.current.selectedTrainId).toBe('sim-1-041');
+
     // Run number input strips non-digits
     const runInput = screen.getByLabelText(/Run #/i) as HTMLInputElement;
     fireEvent.change(runInput, { target: { value: '1a2b3' } });
@@ -133,6 +139,17 @@ describe('DebugDrawer view-scoped controls', () => {
     expect(result.current.snapshot.phase).toBe('INCOMING_AT');
     fireEvent.click(screen.getByRole('button', { name: '5x' }));
     expect(result.current.speedMultiplier).toBe(5);
+
+    // Switch to S1 Refurbish: badge, 3-digit run #, cab markers, and door LEDs stay visible
+    act(() => {
+      result.current.setTrainView({ series: 'series1', variant: 'esuite' });
+    });
+    rerender(<DebugDrawer sim={result.current} onClose={onClose} />);
+
+    expect(screen.getByText('S1 · Refurbish')).toBeInTheDocument();
+    expect(screen.getByText('(3-digit)')).toBeInTheDocument();
+    expect(screen.getByText('Cab Marker Bars')).toBeInTheDocument();
+    expect(screen.getByText('Door LEDs')).toBeInTheDocument();
 
     // Switch to S1 Original and enable Platform alerts
     act(() => {
@@ -279,11 +296,12 @@ describe('GtfsDataPanel', () => {
 });
 
 describe('HomePage fleet grids and live mode auto-suggestion', () => {
-  it('renders strictly isolated display inventories for S2, S1 Original, and S1 E-Suite', () => {
+  it('renders strictly isolated display inventories for S2, S1 Original, and S1 Refurbish', () => {
     render(<HomePage />);
+    fireEvent.click(screen.getByRole('button', { name: /^Sim$/i }));
     const main = document.querySelector('main')!;
 
-    // Default: S2 PIMS has 7 bezels (LCD + 2 side/interior + front + run + door) -> actually 6 bezels
+    // Default: S2 PIMS has 6 bezels (LCD + 2 side/interior + front + run + door)
     expect(within(main).getAllByRole('button', { name: /^Expand /i })).toHaveLength(6);
     expect(within(main).getByRole('button', { name: /S700 Overhead LCD · PIMS/i })).toBeInTheDocument();
 
@@ -298,11 +316,11 @@ describe('HomePage fleet grids and live mode auto-suggestion', () => {
     expect(within(main).queryByRole('button', { name: /LCD/i })).not.toBeInTheDocument();
     expect(within(main).queryByRole('button', { name: /Door/i })).not.toBeInTheDocument();
 
-    // Switch to S1 E-Suite: 6 bezels including E-Suite LCD and 3-Bar Door LEDs
-    fireEvent.click(screen.getByRole('button', { name: /^E-Suite$/i }));
+    // Switch to S1 Refurbish: 6 bezels including Refurbish LCD and 3-Bar Door LEDs
+    fireEvent.click(screen.getByRole('button', { name: /^Refurbish$/i }));
     expect(within(main).getAllByRole('button', { name: /^Expand /i })).toHaveLength(6);
-    expect(within(main).getByRole('button', { name: /S1 E-Suite Overhead LCD/i })).toBeInTheDocument();
-    expect(within(main).getByRole('button', { name: /E-Suite Door LEDs/i })).toBeInTheDocument();
+    expect(within(main).getByRole('button', { name: /S1 Refurbish Overhead LCD/i })).toBeInTheDocument();
+    expect(within(main).getByRole('button', { name: /Refurbish Door LEDs/i })).toBeInTheDocument();
   });
 
   it('auto-suggests fleet series once per live train and respects manual override afterward', async () => {
@@ -334,7 +352,10 @@ describe('HomePage fleet grids and live mode auto-suggestion', () => {
     );
 
     render(<HomePage />);
-    fireEvent.click(screen.getByRole('button', { name: /^Live$/i }));
+    // Defaults to Live mode without needing to click the Live button
+    expect(
+      screen.getByRole('button', { name: /^Live$/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10);
@@ -344,12 +365,17 @@ describe('HomePage fleet grids and live mode auto-suggestion', () => {
       await vi.advanceTimersByTimeAsync(10);
     });
 
-    // Auto-switched to Series 1 E-Suite for vehicle 142
+    // Live train selector includes the current/last station name
+    expect(
+      screen.getByRole('option', { name: /Car 142 · NB · Westlake → Lynnwood City Center/i }),
+    ).toBeInTheDocument();
+
+    // Auto-switched to Series 1 Refurbish for vehicle 142
     expect(
       screen.getByRole('button', { name: /^Series 1$/i }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(
-      screen.getByRole('button', { name: /^E-Suite$/i }),
+      screen.getByRole('button', { name: /^Refurbish$/i }),
     ).toHaveAttribute('aria-pressed', 'true');
 
     // User manually switches back to Series 2; subsequent poll must NOT override it

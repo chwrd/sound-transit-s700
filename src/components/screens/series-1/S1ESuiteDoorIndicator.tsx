@@ -1,15 +1,15 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 import type { DoorIndicatorProps, DoorState } from '@/lib/types';
 
-// Matches 3-bar E-Suite doorway indicator (1 horizontal overhead bar + 2 vertical jamb bars) per
-// Seattle Transit Blog (Nov 25, 2026), stb-esuite-IMG_5674-2.jpg / IMG_5675.jpg, wm-s1-refurb-01/02.jpg,
+// Matches 3-bar E-Suite doorway indicator (1 horizontal overhead bar + 2 vertical jamb bars; Woojin IS America retrofit) per
+// Sound Transit / Seattle Transit Blog (Nov 25, 2026), stb-esuite-IMG_5674-2.jpg / IMG_5675.jpg, wm-s1-refurb-01/02.jpg,
 // and Bluesky video mesmith35673/3n35xiaxoks26 (30fps):
 // - Closed/idle: solid blue (note: bsky 3n35xiaxoks26 shows 1.0 Hz hard-blink blue on active-side closed door)
 // - Opening soon ("when the door will open soon"): hard-blinking blue at 1.0 Hz (0.50s ON / 0.50s OFF)
 // - Fully open: solid green (note: bsky 3n35xiaxoks26 shows 1.0 Hz hard-blink green while open)
-// UNVERIFIED: closing flash color/frequency not explicitly stated in the Nov 2026 STB report or bsky clip.
+// UNVERIFIED: closing flash color/frequency not explicitly shown in Nov 2026 STB report or bsky clip (red is modeled by analogy with S700).
 
 function resolveDoorState(
   explicitState: DoorState | undefined,
@@ -26,6 +26,7 @@ export function S1ESuiteDoorIndicator({
   doorState,
   className = '',
 }: DoorIndicatorProps) {
+  const filterId = useId();
   const effectiveState = resolveDoorState(
     doorState,
     snapshot.doorState,
@@ -65,7 +66,7 @@ export function S1ESuiteDoorIndicator({
     <div
       className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-[#101318] select-none ${className}`}
       style={{ containerType: 'size' }}
-      aria-label={`Series 1 E-Suite door indicator: ${stateLabel}`}
+      aria-label={`Series 1 Refurbish door indicator: ${stateLabel}`}
     >
       <svg
         viewBox="0 0 180 140"
@@ -74,7 +75,7 @@ export function S1ESuiteDoorIndicator({
         aria-hidden="true"
       >
         <defs>
-          <filter id="s1-door-bar-glow" x="-60%" y="-60%" width="220%" height="220%">
+          <filter id={filterId} x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="4.5" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
@@ -122,7 +123,7 @@ export function S1ESuiteDoorIndicator({
         {/* 3 E-Suite LED Light Bars: 1 horizontal overhead + 2 vertical jamb bars */}
         <g
           className={isPulse ? 'animate-led-blink-1hz' : ''}
-          filter="url(#s1-door-bar-glow)"
+          filter={`url(#${filterId})`}
         >
           {/* Top horizontal overhead LED bar */}
           <rect x="54" y="20" width="72" height="5" rx="2.5" fill={glowColor} />

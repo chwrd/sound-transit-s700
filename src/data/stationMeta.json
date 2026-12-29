@@ -35,8 +35,8 @@
     "shortDisplayName": "Star Lake",
     "stationCode": "67",
     "doorSide": {
-      "NB": "left",
-      "SB": "right"
+      "NB": "right",
+      "SB": "left"
     },
     "transfers": [
       {
@@ -196,8 +196,8 @@
     "shortDisplayName": "Othello",
     "stationCode": "60",
     "doorSide": {
-      "NB": "left",
-      "SB": "right"
+      "NB": "right",
+      "SB": "left"
     },
     "transfers": [
       {
@@ -222,8 +222,8 @@
     "shortDisplayName": "Columbia City",
     "stationCode": "58",
     "doorSide": {
-      "NB": "left",
-      "SB": "right"
+      "NB": "right",
+      "SB": "left"
     },
     "transfers": [
       {
@@ -646,8 +646,8 @@
       "2"
     ],
     "doorSide": {
-      "NB": "left",
-      "SB": "right"
+      "NB": "right",
+      "SB": "left"
     },
     "transfers": [
       {
@@ -699,8 +699,8 @@
       "2"
     ],
     "doorSide": {
-      "NB": "left",
-      "SB": "right"
+      "NB": "right",
+      "SB": "left"
     },
     "transfers": [
       {
@@ -911,8 +911,8 @@
     "shortDisplayName": "Wilburton",
     "stationCode": "59",
     "doorSide": {
-      "NB": "right",
-      "SB": "left"
+      "NB": "left",
+      "SB": "right"
     },
     "transfers": [
       {
@@ -930,8 +930,8 @@
     "shortDisplayName": "Spring District",
     "stationCode": "60",
     "doorSide": {
-      "NB": "left",
-      "SB": "right"
+      "NB": "right",
+      "SB": "left"
     },
     "transfers": [
       {
@@ -949,8 +949,8 @@
     "shortDisplayName": "BelRed",
     "stationCode": "61",
     "doorSide": {
-      "NB": "left",
-      "SB": "right"
+      "NB": "right",
+      "SB": "left"
     },
     "transfers": [
       {
@@ -974,8 +974,8 @@
     "shortDisplayName": "Overlake Village",
     "stationCode": "62",
     "doorSide": {
-      "NB": "left",
-      "SB": "right"
+      "NB": "right",
+      "SB": "left"
     },
     "transfers": [
       {

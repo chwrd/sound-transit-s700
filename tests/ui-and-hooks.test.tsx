@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ScreenBezel } from '@/components/ScreenBezel';
 import { useLiveTrain } from '@/hooks/useLiveTrain';
-import { SIM_TRAINS, useSimulatedTrain } from '@/hooks/useSimulatedTrain';
+import { ROUTES, SIM_TRAINS, useSimulatedTrain } from '@/hooks/useSimulatedTrain';
 
 beforeAll(() => {
   if (typeof globalThis.ResizeObserver === 'undefined') {
@@ -157,11 +157,17 @@ describe('useSimulatedTrain', () => {
     });
     expect(result.current.snapshot.alerts[0].description).toBe('Custom alert copy');
 
-    // All SIM_TRAINS seeds should have valid IDs and line references
-    expect(SIM_TRAINS.length).toBeGreaterThanOrEqual(6);
+    // All 14 SIM_TRAINS seeds (7 per line) have unique IDs, valid route indices, and mixed fleet cars
+    expect(SIM_TRAINS).toHaveLength(14);
+    expect(new Set(SIM_TRAINS.map((s) => s.id)).size).toBe(SIM_TRAINS.length);
+    expect(SIM_TRAINS.filter((s) => s.lineId === '1')).toHaveLength(7);
+    expect(SIM_TRAINS.filter((s) => s.lineId === '2')).toHaveLength(7);
+    expect(SIM_TRAINS.some((s) => s.vehicleId === '113')).toBe(true);
+    expect(SIM_TRAINS.some((s) => s.vehicleId === '110')).toBe(true);
     for (const seed of SIM_TRAINS) {
-      expect(['1', '2']).toContain(seed.lineId);
-      expect(seed.startIndex).toBeGreaterThanOrEqual(0);
+      const stopList = ROUTES[seed.lineId].stopIds[seed.direction];
+      expect(seed.startIndex, seed.id).toBeGreaterThanOrEqual(0);
+      expect(seed.startIndex, seed.id).toBeLessThan(stopList.length);
     }
   });
 });
@@ -372,6 +378,234 @@ describe('useLiveTrain', () => {
     expect(result.current.trains).toEqual([]);
     expect(result.current.activeSnapshot).toBeNull();
     expect(result.current.suggestedSeries).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
+  it('switches activeSnapshot immediately when selectedTrainId changes and fetches fresh detail without waiting for poll', async () => {
+    vi.useFakeTimers();
+    const makeTrain = (id: string, vehicleId: string, lineId: '1' | '2') => ({
+      id,
+      vehicleId,
+      carNumber: vehicleId,
+      lineId,
+      routeId: lineId === '1' ? '100479' : '2LINE',
+      direction: 'NB' as const,
+      headsign: 'Lynnwood City Center',
+      originStopId: 'S07',
+      terminusStopId: 'N23',
+      phase: 'IN_TRANSIT_TO' as const,
+      currentStopId: 'C03',
+      nextStopId: 'N03',
+      currentStopIndex: 16,
+      totalStops: 27,
+      progressToNextStop: 0.4,
+      doorSide: 'left' as const,
+      doorsOpen: false,
+      etas: [],
+      alerts: [],
+      transfers: [],
+      isSimulated: false,
+      timestamp: '2026-12-28T20:00:00.000Z',
+    });
+
+    const trainA = makeTrain('train-a', '250', '1'); // Series 2
+    const trainB = makeTrain('train-b', '113', '1'); // Series 1
+    const trainC = makeTrain('train-c', '299', '2'); // 2 Line
+
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === '/api/trains?line=1') {
+        return Response.json({
+          trains: [trainA, trainB],
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:00.000Z',
+        });
+      }
+      if (url === '/api/trains?line=2') {
+        return Response.json({
+          trains: [trainC],
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:05.000Z',
+        });
+      }
+      if (url === '/api/train/train-a') {
+        return Response.json({
+          train: trainA,
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:01.000Z',
+        });
+      }
+      if (url === '/api/train/train-b') {
+        return Response.json({
+          train: { ...trainB, progressToNextStop: 0.72 },
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:02.000Z',
+        });
+      }
+      if (url === '/api/train/train-c') {
+        return Response.json({
+          train: trainC,
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:05.000Z',
+        });
+      }
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result, rerender } = renderHook(
+      ({ lineId, selectedTrainId }: { lineId: '1' | '2'; selectedTrainId: string | null }) =>
+        useLiveTrain({ enabled: true, lineId, selectedTrainId }),
+      { initialProps: { lineId: '1' as '1' | '2', selectedTrainId: null as string | null } },
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.activeSnapshot?.id).toBe('train-a');
+    expect(result.current.suggestedSeries).toBe('series2');
+
+    // Switch to Series 1 train-b -> activeSnapshot MUST flip immediately (not stay stuck on detailTrain train-a)
+    rerender({ lineId: '1', selectedTrainId: 'train-b' });
+    expect(result.current.activeSnapshot?.id).toBe('train-b');
+    expect(result.current.suggestedSeries).toBe('series1');
+
+    // Fresh /api/train/train-b detail call fires immediately without waiting 12s
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/train/train-b',
+      expect.objectContaining({ cache: 'no-store' }),
+    );
+    expect(result.current.activeSnapshot?.id).toBe('train-b');
+    expect(result.current.activeSnapshot?.progressToNextStop).toBe(0.72);
+
+    // Switch to 2 Line -> old 1 Line detailTrain must NOT bleed into 2 Line
+    rerender({ lineId: '2', selectedTrainId: null });
+    expect(result.current.activeSnapshot).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.activeSnapshot?.id).toBe('train-c');
+    expect(result.current.activeSnapshot?.lineId).toBe('2');
+  });
+
+  it('ignores stale out-of-order detail responses and keeps list snapshot if detail fetch throws', async () => {
+    vi.useFakeTimers();
+    const makeTrain = (id: string, vehicleId: string, progressToNextStop: number) => ({
+      id,
+      vehicleId,
+      carNumber: vehicleId,
+      lineId: '1' as const,
+      routeId: '100479',
+      direction: 'NB' as const,
+      headsign: 'Lynnwood City Center',
+      originStopId: 'S07',
+      terminusStopId: 'N23',
+      phase: 'IN_TRANSIT_TO' as const,
+      currentStopId: 'C03',
+      nextStopId: 'N03',
+      currentStopIndex: 16,
+      totalStops: 27,
+      progressToNextStop,
+      doorSide: 'left' as const,
+      doorsOpen: false,
+      etas: [],
+      alerts: [],
+      transfers: [],
+      isSimulated: false,
+      timestamp: '2026-12-28T20:00:00.000Z',
+    });
+
+    const trainA = makeTrain('train-a', '250', 0.2);
+    const trainB = makeTrain('train-b', '113', 0.5);
+    const trainC = makeTrain('train-c', '299', 0.3);
+
+    let resolveStaleA!: (res: Response) => void;
+    let firstDetailA = true;
+    const fetchMock = vi.fn((input: string | URL | Request) => {
+      const url = String(input);
+      if (url === '/api/trains?line=1') {
+        return Promise.resolve(
+          Response.json({
+            trains: [trainA, trainB, trainC],
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:00.000Z',
+          }),
+        );
+      }
+      if (url === '/api/train/train-a') {
+        if (firstDetailA) {
+          firstDetailA = false;
+          return Promise.resolve(
+            Response.json({ train: trainA, mode: 'live', updatedAt: '2026-12-28T20:00:00.000Z' }),
+          );
+        }
+        return new Promise<Response>((resolve) => {
+          resolveStaleA = resolve;
+        });
+      }
+      if (url === '/api/train/train-b') {
+        return Promise.resolve(
+          Response.json({
+            train: { ...trainB, progressToNextStop: 0.88 },
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:02.000Z',
+          }),
+        );
+      }
+      if (url === '/api/train/train-c') {
+        return Promise.reject(new Error('detail timeout'));
+      }
+      return Promise.resolve(new Response('not found', { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result, rerender } = renderHook(
+      ({ selectedTrainId }: { selectedTrainId: string | null }) =>
+        useLiveTrain({ enabled: true, lineId: '1', selectedTrainId }),
+      { initialProps: { selectedTrainId: null as string | null } },
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.activeSnapshot?.id).toBe('train-a');
+
+    // Start slow detail fetch for train-a, then switch to train-b before it resolves
+    rerender({ selectedTrainId: 'train-a' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    rerender({ selectedTrainId: 'train-b' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.activeSnapshot?.id).toBe('train-b');
+    expect(result.current.activeSnapshot?.progressToNextStop).toBe(0.88);
+
+    // Resolve stale train-a response late -> must be ignored
+    await act(async () => {
+      resolveStaleA(
+        Response.json({
+          train: { ...trainA, progressToNextStop: 0.99 },
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:01.000Z',
+        }),
+      );
+      await Promise.resolve();
+    });
+    expect(result.current.activeSnapshot?.id).toBe('train-b');
+    expect(result.current.activeSnapshot?.progressToNextStop).toBe(0.88);
+
+    // Switch to train-c whose detail fetch rejects -> falls back to list snapshot without error
+    rerender({ selectedTrainId: 'train-c' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.activeSnapshot?.id).toBe('train-c');
+    expect(result.current.activeSnapshot?.progressToNextStop).toBe(0.3);
     expect(result.current.error).toBeNull();
   });
 });

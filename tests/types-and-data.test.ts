@@ -149,4 +149,40 @@ describe('generated GTFS route & stop data integrity', () => {
       );
     }
   });
+
+  it('matches verified side vs. island platform door sides across all 39 stations', () => {
+    // Verified against Wikipedia infoboxes & Sound Transit station pages (right-hand running).
+    const sidePlatformIds = new Set([
+      'N17', // Shoreline North/185th
+      'N13', // Pinehurst
+      'C03', // Westlake
+      'C05', // Symphony
+      'C07', // Pioneer Square
+      'C09', // Int'l District/Chinatown
+      'C15', // SODO
+      'C23', // Mount Baker
+      'C25', // Columbia City
+      'C27', // Othello
+      'C35', // Tukwila Int'l Blvd
+      'S05', // Star Lake
+      'E11', // East Main
+      'E15', // Bellevue Downtown
+      'E21', // Spring District
+      'E23', // BelRed
+      'E25', // Overlake Village
+    ]);
+
+    expect(stops).toHaveLength(39);
+    for (const id of sidePlatformIds) {
+      expect(stopsById.has(id), `unknown sidePlatformId ${id}`).toBe(true);
+    }
+
+    for (const stop of stops) {
+      const meta = stationMeta[stop.id];
+      const expected = sidePlatformIds.has(stop.id)
+        ? { NB: 'right', SB: 'left' }
+        : { NB: 'left', SB: 'right' };
+      expect(meta.doorSide, `${stop.id} (${stop.name})`).toEqual(expected);
+    }
+  });
 });

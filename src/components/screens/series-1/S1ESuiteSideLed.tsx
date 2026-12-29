@@ -66,7 +66,7 @@ export function S1ESuiteSideLed({
         bloom={bloom}
         renderFrame={renderFrame}
         ticksPerSecond={12}
-        ariaLabel={`Series 1 E-Suite exterior side LED sign: ${snapshot.lineId} Line ${destination}`}
+        ariaLabel={`Series 1 Refurbish exterior side LED sign: ${snapshot.lineId} Line ${destination}`}
       />
     </div>
   );

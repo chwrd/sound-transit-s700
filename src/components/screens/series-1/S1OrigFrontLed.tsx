@@ -12,7 +12,8 @@ import {
   normalizeLedText,
 } from '../shared';
 
-// UNVERIFIED: exact LED WxH pixel grid, font family, and official amber hex not confirmed.
+// Amber palette aligned with Sound Transit Line Yellow (#f5a623; physical diode color may vary).
+// UNVERIFIED: exact LED WxH pixel grid and font family not published.
 // Verified marquee format (YouTube lExtwx9Nxig, Cars 122A & 131B; e8mfhubD9VQ, Cars 108B & 112A):
 // single continuous scrolling amber string "<FULL_HEADSIGN>   <LINE> LINE".
 const COLS = 104;

@@ -45,6 +45,7 @@ function stopIdx(lineId: LineId, direction: DirectionId, stopId: string): number
 }
 
 export const SIM_TRAINS: SimTrainSeed[] = [
+  // 1 Line (7 seeded runs across NB/SB, all phases, termini, airport & Series 1/2)
   {
     id: 'sim-1-034',
     runNumber: '034',
@@ -76,6 +77,48 @@ export const SIM_TRAINS: SimTrainSeed[] = [
     label: 'Run 054 · SB (Capitol Hill)',
   },
   {
+    id: 'sim-1-012',
+    runNumber: '012',
+    vehicleId: 'S700-244A',
+    lineId: '1',
+    direction: 'SB',
+    startIndex: stopIdx('1', 'SB', 'C37'), // SeaTac/Airport SB (airport flag, island)
+    startPhase: 'STOPPED_AT',
+    label: 'Run 012 · SB (SeaTac/Airport)',
+  },
+  {
+    id: 'sim-1-041',
+    runNumber: '041',
+    vehicleId: '113',
+    lineId: '1',
+    direction: 'NB',
+    startIndex: stopIdx('1', 'NB', 'C25'), // Columbia City NB (side platform, S1 Refurbish)
+    startPhase: 'INCOMING_AT',
+    label: 'Run 041 · NB (Columbia City · Car 113)',
+  },
+  {
+    id: 'sim-1-019',
+    runNumber: '019',
+    vehicleId: 'S700-275A',
+    lineId: '1',
+    direction: 'SB',
+    startIndex: stopIdx('1', 'SB', 'N23'), // Lynnwood City Ctr SB (northern terminus)
+    startPhase: 'IN_TRANSIT_TO',
+    label: 'Run 019 · SB (Lynnwood City Ctr)',
+  },
+  {
+    id: 'sim-1-027',
+    runNumber: '027',
+    vehicleId: 'S700-262B',
+    lineId: '1',
+    direction: 'NB',
+    startIndex: stopIdx('1', 'NB', 'S07'), // Federal Way Downtown NB (southern terminus)
+    startPhase: 'STOPPED_AT',
+    label: 'Run 027 · NB (Federal Way)',
+  },
+
+  // 2 Line (7 seeded runs across shared trunk, Cross-Lake & Eastside)
+  {
     id: 'sim-2-036',
     runNumber: '036',
     vehicleId: 'S700-259B',
@@ -101,9 +144,49 @@ export const SIM_TRAINS: SimTrainSeed[] = [
     vehicleId: 'S700-241B',
     lineId: '2',
     direction: 'SB',
-    startIndex: stopIdx('2', 'SB', 'E15'), // Bellevue Downtown SB -> Downtown Redmond
+    startIndex: stopIdx('2', 'SB', 'E15'), // Bellevue Downtown SB (side platform)
     startPhase: 'STOPPED_AT',
     label: 'Run 065 · SB (Bellevue Downtown)',
+  },
+  {
+    id: 'sim-2-042',
+    runNumber: '042',
+    vehicleId: '110',
+    lineId: '2',
+    direction: 'NB',
+    startIndex: stopIdx('2', 'NB', 'E01'), // Judkins Park NB (Cross-Lake, S1 Refurbish)
+    startPhase: 'IN_TRANSIT_TO',
+    label: 'Run 042 · NB (Judkins Park · Car 110)',
+  },
+  {
+    id: 'sim-2-058',
+    runNumber: '058',
+    vehicleId: 'S700-233B',
+    lineId: '2',
+    direction: 'NB',
+    startIndex: stopIdx('2', 'NB', 'E19'), // Wilburton NB (island platform)
+    startPhase: 'INCOMING_AT',
+    label: 'Run 058 · NB (Wilburton)',
+  },
+  {
+    id: 'sim-2-049',
+    runNumber: '049',
+    vehicleId: 'S700-229B',
+    lineId: '2',
+    direction: 'NB',
+    startIndex: stopIdx('2', 'NB', 'N13'), // Pinehurst NB (infill side platform)
+    startPhase: 'STOPPED_AT',
+    label: 'Run 049 · NB (Pinehurst)',
+  },
+  {
+    id: 'sim-2-071',
+    runNumber: '071',
+    vehicleId: 'S700-268A',
+    lineId: '2',
+    direction: 'SB',
+    startIndex: stopIdx('2', 'SB', 'E31'), // Downtown Redmond SB (eastern terminus)
+    startPhase: 'STOPPED_AT',
+    label: 'Run 071 · SB (Downtown Redmond)',
   },
 ];
 

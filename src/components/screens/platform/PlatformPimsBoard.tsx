@@ -15,7 +15,8 @@ import { LineBullet } from '../shared/LineBullet';
  * Derived from reference/station-platform/stb-sim-IMG_8105.jpeg and
  * reference/docs/pims-cop-presentation-2024.pdf pp. 8–12.
  *
- * UNVERIFIED: exact official font family names and exact hex values.
+ * Alert icon/heading use official Sound Transit Hi-Lite Yellow (#ffb819, PMS 1235 C).
+ * UNVERIFIED: exact Platform PIMS font family (station signage uses Rotis Semi Serif) and non-brand hex values.
  */
 
 function AirplaneIcon({ className = '' }: { className?: string }) {

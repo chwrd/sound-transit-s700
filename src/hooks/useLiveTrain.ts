@@ -45,6 +45,7 @@ export function useLiveTrain({
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const selectedIdRef = useRef<string | null>(selectedTrainId);
   const speedTrackerRef = useRef<SpeedTracker | null>(null);
+  const detailReqSeqRef = useRef(0);
 
   const applyClientSpeedEstimate = useCallback((train: TrainSnapshot): TrainSnapshot => {
     if (speedTrackerRef.current == null) {
@@ -79,6 +80,37 @@ export function useLiveTrain({
   useEffect(() => {
     selectedIdRef.current = selectedTrainId;
   }, [selectedTrainId]);
+
+  const fetchTrainDetail = useCallback(
+    async (trainId: string, signal?: AbortSignal) => {
+      const seq = ++detailReqSeqRef.current;
+      try {
+        const detailRes = await fetch(`/api/train/${encodeURIComponent(trainId)}`, {
+          cache: 'no-store',
+          signal,
+        });
+        if (signal?.aborted || seq !== detailReqSeqRef.current) return;
+
+        if (detailRes.ok) {
+          const detailPayload = (await detailRes.json()) as TrainDetailApiResponse;
+          if (signal?.aborted || seq !== detailReqSeqRef.current) return;
+          setDetailTrain(
+            detailPayload.train
+              ? applyClientSpeedEstimate(detailPayload.train)
+              : null,
+          );
+          if (detailPayload.updatedAt) setUpdatedAt(detailPayload.updatedAt);
+          if (detailPayload.stale) setStale(true);
+        } else {
+          setDetailTrain(null);
+        }
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+        // Leave list snapshot as active fallback when detail request fails.
+      }
+    },
+    [applyClientSpeedEstimate],
+  );
 
   const fetchLive = useCallback(
     async (signal?: AbortSignal) => {
@@ -124,23 +156,9 @@ export function useLiveTrain({
             : list[0]?.id ?? null;
 
         if (desiredId) {
-          const detailRes = await fetch(`/api/train/${encodeURIComponent(desiredId)}`, {
-            cache: 'no-store',
-            signal,
-          });
-          if (detailRes.ok) {
-            const detailPayload = (await detailRes.json()) as TrainDetailApiResponse;
-            setDetailTrain(
-              detailPayload.train
-                ? applyClientSpeedEstimate(detailPayload.train)
-                : null,
-            );
-            if (detailPayload.updatedAt) setUpdatedAt(detailPayload.updatedAt);
-            if (detailPayload.stale) setStale(true);
-          } else {
-            setDetailTrain(null);
-          }
+          await fetchTrainDetail(desiredId, signal);
         } else {
+          detailReqSeqRef.current += 1;
           setDetailTrain(null);
         }
       } catch (err) {
@@ -151,8 +169,23 @@ export function useLiveTrain({
         setLoading(false);
       }
     },
-    [enabled, lineId, applyClientSpeedEstimate],
+    [enabled, lineId, applyClientSpeedEstimate, fetchTrainDetail],
   );
+
+  // Immediately refresh detail telemetry when user switches the tracked train.
+  useEffect(() => {
+    if (!enabled || !selectedTrainId) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void fetchTrainDetail(selectedTrainId, controller.signal);
+    }, 0);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [enabled, selectedTrainId, fetchTrainDetail]);
 
   useEffect(() => {
     if (!enabled) {
@@ -179,10 +212,21 @@ export function useLiveTrain({
   const effectiveStatusCode = enabled ? statusCode : null;
   const effectiveLoading = enabled ? loading : false;
 
+  const lineTrains = trains.filter((t) => t.lineId === lineId);
+  const matchingDetail =
+    selectedTrainId != null
+      ? detailTrain?.id === selectedTrainId && detailTrain.lineId === lineId
+        ? detailTrain
+        : null
+      : detailTrain && detailTrain.lineId === lineId
+        ? detailTrain
+        : null;
+  const selectedFromList = selectedTrainId
+    ? lineTrains.find((t) => t.id === selectedTrainId) ?? null
+    : null;
+
   const activeSnapshot =
-    (selectedTrainId && detailTrain?.id === selectedTrainId
-      ? detailTrain
-      : detailTrain ?? trains.find((t) => t.id === selectedTrainId) ?? trains[0]) ?? null;
+    matchingDetail ?? selectedFromList ?? lineTrains[0] ?? null;
 
   const suggestedSeries = inferSeriesFromVehicleId(
     activeSnapshot?.vehicleId ?? activeSnapshot?.carNumber ?? null,

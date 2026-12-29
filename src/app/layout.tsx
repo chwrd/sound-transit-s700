@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Sound Transit Link — Passenger Display Studio",
   description:
-    "Fleet-accurate Sound Transit Link light rail passenger information display simulator for Series 2 (Siemens S700: PIMS & Classic) and Series 1 (Kinkisharyo: Original & E-Suite), plus station Platform PIMS.",
+    "Fleet-accurate Sound Transit Link light rail passenger information display simulator for Series 2 (Siemens S700: PIMS & Classic) and Series 1 (Kinkisharyo: Original & Refurbish), plus station Platform PIMS.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

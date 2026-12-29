@@ -48,7 +48,7 @@ function formatPacificClock(date: Date): string {
 }
 
 export default function HomePage() {
-  const [mode, setMode] = useState<AppMode>('sim');
+  const [mode, setMode] = useState<AppMode>('live');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [liveSelectedTrainId, setLiveSelectedTrainId] = useState<string | null>(null);
   const [clockText, setClockText] = useState<string>('--:--:-- PT');
@@ -213,7 +213,7 @@ export default function HomePage() {
               }
             }}
             aria-label="Select train run"
-            className="st-select h-7 max-w-[215px] min-w-0 rounded-md border border-white/[0.08] bg-[#06090e] pl-2.5 text-[11px] font-medium text-slate-200 shadow-inner transition-colors hover:border-white/[0.16] focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/25"
+            className="st-select h-7 max-w-[290px] min-w-0 rounded-md border border-white/[0.08] bg-[#06090e] pl-2.5 text-[11px] font-medium text-slate-200 shadow-inner transition-colors hover:border-white/[0.16] focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/25"
           >
             {mode === 'sim' ? (
               sim.availableTrains.map((t) => (
@@ -222,11 +222,17 @@ export default function HomePage() {
                 </option>
               ))
             ) : live.trains.length > 0 ? (
-              live.trains.map((t) => (
-                <option key={t.id} value={t.id} className="bg-[#0b0f16] text-slate-100">
-                  {t.vehicleId ? `Car ${t.vehicleId}` : t.id} · {t.direction} → {t.headsign}
-                </option>
-              ))
+              live.trains.map((t) => {
+                const lastStop =
+                  STATION_META[t.currentStopId]?.shortDisplayName ??
+                  STOPS_BY_ID[t.currentStopId]?.name ??
+                  t.currentStopId;
+                return (
+                  <option key={t.id} value={t.id} className="bg-[#0b0f16] text-slate-100">
+                    {t.vehicleId ? `Car ${t.vehicleId}` : t.id} · {t.direction} · {lastStop} → {t.headsign}
+                  </option>
+                );
+              })
             ) : (
               <option value="" className="bg-[#0b0f16] text-slate-400">
                 {live.loading ? 'Loading live trains…' : 'No live trains'}
@@ -326,7 +332,7 @@ export default function HomePage() {
                       : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                   }`}
                 >
-                  E-Suite
+                  Refurbish
                 </button>
               </>
             )}
@@ -636,15 +642,15 @@ export default function HomePage() {
             )}
 
             {trainView.series === 'series1' && trainView.variant === 'esuite' && (
-              /* Series 1 E-Suite refurbished (Nov 2026) */
+              /* Series 1 Refurbish (Nov 2026 E-Suite) */
               <div
                 key="s1-esuite"
                 className="animate-panel-in grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)] gap-3"
               >
-                {/* Row 1: Hero E-Suite 4-stop Overhead LCD */}
+                {/* Row 1: Hero Refurbish 4-stop Overhead LCD */}
                 <div className="min-h-0 min-w-0">
                   <ScreenBezel
-                    label="S1 E-Suite Overhead LCD"
+                    label="S1 Refurbish Overhead LCD"
                     subtitle="4-stop · Gray Panel"
                     aspectRatio="36 / 9"
                   >
@@ -660,7 +666,7 @@ export default function HomePage() {
                 <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
                   <div className="col-span-6 min-h-0 min-w-0">
                     <ScreenBezel
-                      label="E-Suite Interior LED"
+                      label="Refurbish Interior LED"
                       subtitle="Title-case"
                       aspectRatio="112 / 16"
                     >
@@ -669,7 +675,7 @@ export default function HomePage() {
                   </div>
                   <div className="col-span-6 min-h-0 min-w-0">
                     <ScreenBezel
-                      label="E-Suite Side LED"
+                      label="Refurbish Side LED"
                       subtitle="RGB Bullet"
                       aspectRatio="104 / 16"
                     >
@@ -682,7 +688,7 @@ export default function HomePage() {
                 <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
                   <div className="col-span-7 min-h-0 min-w-0">
                     <ScreenBezel
-                      label="E-Suite Front LED"
+                      label="Refurbish Front LED"
                       subtitle="Circular Bullet"
                       aspectRatio="112 / 16"
                     >
@@ -700,7 +706,7 @@ export default function HomePage() {
                   </div>
                   <div className="col-span-3 min-h-0 min-w-0">
                     <ScreenBezel
-                      label="E-Suite Door LEDs"
+                      label="Refurbish Door LEDs"
                       subtitle="3-Bar Blue / Green / Red"
                       aspectRatio="4 / 3"
                     >

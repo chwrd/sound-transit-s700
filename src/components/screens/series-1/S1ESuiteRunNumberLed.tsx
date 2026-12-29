@@ -10,7 +10,8 @@ import {
   measureLedText,
 } from '../shared';
 
-// UNVERIFIED: exact LED WxH pixel grid and official amber hex not confirmed.
+// Amber palette aligned with Sound Transit Line Yellow (#f5a623; physical diode color may vary).
+// UNVERIFIED: exact LED WxH pixel grid not published (Woojin IS America E-Suite retrofit).
 // Matches 3-digit windshield run number observed in stb-esuite-IMG_5670.jpg ("053") and wm-s1-refurb-01.jpg ("054").
 const COLS = 23;
 const ROWS = 11;
@@ -57,7 +58,7 @@ export function S1ESuiteRunNumberLed({
         bloom={bloom}
         renderFrame={renderFrame}
         animated={false}
-        ariaLabel={`Series 1 E-Suite windshield run number: ${runCode}`}
+        ariaLabel={`Series 1 Refurbish windshield run number: ${runCode}`}
       />
     </div>
   );

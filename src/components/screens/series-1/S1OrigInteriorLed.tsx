@@ -10,7 +10,8 @@ import {
   normalizeLedText,
 } from '../shared';
 
-// UNVERIFIED: exact above-window LED WxH pixel grid and official amber hex not confirmed.
+// Amber palette aligned with Sound Transit Line Yellow (#f5a623; physical diode color may vary).
+// UNVERIFIED: exact above-window LED WxH pixel grid not published.
 // Observed displaying "SOUND TRANSIT" in wm-s1-interior-cab-door-5534256558.jpg and
 // continuous scrolling "NEXT STOP ..." in YouTube e8mfhubD9VQ (Car 108A, Jan 2026).
 const COLS = 112;

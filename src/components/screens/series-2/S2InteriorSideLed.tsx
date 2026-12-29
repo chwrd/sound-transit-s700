@@ -47,14 +47,21 @@ export function S2InteriorSideLed({
             ? 'DOORS OPEN BOTH SIDES'
             : clean;
 
+    const isDeparting =
+      snapshot.phase === 'IN_TRANSIT_TO' && snapshot.progressToNextStop < 0.25;
     if (snapshot.phase === 'STOPPED_AT') {
       return { primaryText: clean, secondaryText: doorMsg };
     }
     if (snapshot.phase === 'INCOMING_AT') {
       return { primaryText: `ARRIVING: ${clean}`, secondaryText: doorMsg };
     }
-    return { primaryText: `NEXT: ${clean}`, secondaryText: clean };
-  }, [snapshot.phase, snapshot.currentStopId, snapshot.nextStopId, snapshot.etas, snapshot.headsign, snapshot.doorSide]);
+    return {
+      primaryText: `NEXT: ${clean}`,
+      // Rider-verified (r/soundtransit) paired with automated departing PA announcement.
+      // UNVERIFIED: exact display duration / scroll cadence.
+      secondaryText: isDeparting ? 'TRAIN IS DEPARTING, PLEASE HOLD ON' : clean,
+    };
+  }, [snapshot.phase, snapshot.progressToNextStop, snapshot.currentStopId, snapshot.nextStopId, snapshot.etas, snapshot.headsign, snapshot.doorSide]);
 
   // UNVERIFIED: approximate visual grid dimensions (96x11) and exact alternation cadence
   const renderFrame = useCallback(
@@ -79,6 +86,9 @@ export function S2InteriorSideLed({
     [primaryText, secondaryText]
   );
 
+  const isDepartingHoldOn =
+    secondaryText === 'TRAIN IS DEPARTING, PLEASE HOLD ON';
+
   return (
     <div className={`h-full w-full overflow-hidden bg-[#07080a] ${className}`}>
       <LedMatrixCanvas
@@ -87,7 +97,11 @@ export function S2InteriorSideLed({
         bloom={bloom}
         renderFrame={renderFrame}
         ticksPerSecond={12}
-        ariaLabel={`Interior side-wall LED showing ${primaryText}`}
+        ariaLabel={
+          isDepartingHoldOn
+            ? `Interior side-wall LED showing ${primaryText} · ${secondaryText}`
+            : `Interior side-wall LED showing ${primaryText}`
+        }
       />
     </div>
   );

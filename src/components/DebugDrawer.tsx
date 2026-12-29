@@ -86,7 +86,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
   const viewBadgeLabel =
     trainView.series === 'series2'
       ? `S700 · ${trainView.variant === 'pims' ? 'PIMS' : 'Classic'}`
-      : `S1 · ${trainView.variant === 'esuite' ? 'E-Suite' : 'Original'}`;
+      : `S1 · ${trainView.variant === 'esuite' ? 'Refurbish' : 'Original'}`;
 
   const phaseLabel =
     sim.snapshot.phase === 'IN_TRANSIT_TO'
@@ -194,6 +194,24 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
 
         {/* Station & Direction */}
         <Section title="Route Position">
+          <div className="space-y-1">
+            <label htmlFor="debug-train-select" className="block text-[10px] text-slate-500">
+              Active Train ({sim.availableTrains.length} on {sim.lineId} Line)
+            </label>
+            <select
+              id="debug-train-select"
+              value={sim.selectedTrainId}
+              onChange={(e) => sim.setSelectedTrainId(e.target.value)}
+              className="st-select h-7 w-full rounded-md border border-white/[0.1] bg-[#06090e] pl-2 text-[11px] font-medium text-slate-200 outline-none transition-colors hover:border-white/[0.2] focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/20"
+            >
+              {sim.availableTrains.map((t) => (
+                <option key={t.id} value={t.id} className="bg-[#0b0f16] text-slate-100">
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <span className="truncate font-semibold text-slate-100">
               {currentStop?.name ?? sim.snapshot.currentStopId}
@@ -282,8 +300,8 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
             />
           </div>
 
-          {/* Leading/Trailing Cab Markers: Series 2 S700 only */}
-          {isSeries2 && (
+          {/* Leading/Trailing Cab Markers: Series 2 S700 & Series 1 E-Suite */}
+          {hasDoorIndicators && (
             <div className="space-y-1 pt-0.5">
               <span className="block text-[10px] text-slate-500">
                 Cab Marker Bars

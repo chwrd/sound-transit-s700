@@ -226,7 +226,28 @@ describe('Series 2 (S700) screens', () => {
 
     rerender(
       <S2InteriorSideLed
-        snapshot={{ ...baseSnapshot, phase: 'INCOMING_AT' }}
+        snapshot={{ ...baseSnapshot, phase: 'IN_TRANSIT_TO', progressToNextStop: 0.1 }}
+      />,
+    );
+    expect(
+      screen.getByLabelText(
+        'Interior side-wall LED showing NEXT: CAPITOL HILL · TRAIN IS DEPARTING, PLEASE HOLD ON',
+      ),
+    ).toBeInTheDocument();
+
+    // At exact 0.25 threshold or non-transit phase, Hold On message is cleared
+    rerender(
+      <S2InteriorSideLed
+        snapshot={{ ...baseSnapshot, phase: 'IN_TRANSIT_TO', progressToNextStop: 0.25 }}
+      />,
+    );
+    expect(
+      screen.getByLabelText('Interior side-wall LED showing NEXT: CAPITOL HILL'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <S2InteriorSideLed
+        snapshot={{ ...baseSnapshot, phase: 'INCOMING_AT', progressToNextStop: 0.1 }}
       />,
     );
     expect(
@@ -303,7 +324,7 @@ describe('Series 2 (S700) screens', () => {
   });
 });
 
-describe('Series 1 (Kinkisharyo Original & E-Suite) screens', () => {
+describe('Series 1 (Kinkisharyo Original & Refurbish) screens', () => {
   it('renders S1 Original monochrome marquee, 2-digit run number, side, and interior LEDs', () => {
     const { rerender } = render(<S1OrigFrontLed snapshot={baseSnapshot} />);
     expect(screen.getByRole('img')).toHaveAttribute(
@@ -359,38 +380,38 @@ describe('Series 1 (Kinkisharyo Original & E-Suite) screens', () => {
       <S1ESuiteFrontLed snapshot={{ ...baseSnapshot, lineId: '2', headsign: 'Downtown Redmond' }} />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite front LED sign: 2 Line DTWN REDMOND'),
+      screen.getByLabelText('Series 1 Refurbish front LED sign: 2 Line DTWN REDMOND'),
     ).toBeInTheDocument();
 
     rerender(
       <S1ESuiteSideLed snapshot={{ ...baseSnapshot, headsign: 'Federal Way Downtown' }} />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite exterior side LED sign: 1 Line FEDERAL WAY'),
+      screen.getByLabelText('Series 1 Refurbish exterior side LED sign: 1 Line FEDERAL WAY'),
     ).toBeInTheDocument();
 
     rerender(<S1ESuiteRunNumberLed snapshot={{ ...baseSnapshot, runNumber: '9' }} />);
     expect(
-      screen.getByLabelText('Series 1 E-Suite windshield run number: 009'),
+      screen.getByLabelText('Series 1 Refurbish windshield run number: 009'),
     ).toBeInTheDocument();
 
     rerender(<S1ESuiteRunNumberLed snapshot={{ ...baseSnapshot, runNumber: '' }} />);
     expect(
-      screen.getByLabelText('Series 1 E-Suite windshield run number: 054'),
+      screen.getByLabelText('Series 1 Refurbish windshield run number: 054'),
     ).toBeInTheDocument();
 
     rerender(
       <S1ESuiteInteriorLed snapshot={{ ...baseSnapshot, phase: 'IN_TRANSIT_TO' }} />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite interior wall LED: Next stop: Capitol Hill'),
+      screen.getByLabelText('Series 1 Refurbish interior wall LED: Next stop: Capitol Hill'),
     ).toBeInTheDocument();
 
     rerender(
       <S1ESuiteInteriorLed snapshot={{ ...baseSnapshot, phase: 'INCOMING_AT' }} />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite interior wall LED: Now arriving: Capitol Hill'),
+      screen.getByLabelText('Series 1 Refurbish interior wall LED: Now arriving: Capitol Hill'),
     ).toBeInTheDocument();
 
     rerender(
@@ -403,7 +424,7 @@ describe('Series 1 (Kinkisharyo Original & E-Suite) screens', () => {
       />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite interior wall LED: Westlake Station'),
+      screen.getByLabelText('Series 1 Refurbish interior wall LED: Westlake Station'),
     ).toBeInTheDocument();
   });
 
@@ -417,7 +438,7 @@ describe('Series 1 (Kinkisharyo Original & E-Suite) screens', () => {
     );
 
     expect(
-      screen.getByLabelText('Series 1 E-Suite overhead 4-stop LCD (1 Line)'),
+      screen.getByLabelText('Series 1 Refurbish overhead 4-stop LCD (1 Line)'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Exit /i)).not.toBeInTheDocument();
 
@@ -467,7 +488,7 @@ describe('Series 1 (Kinkisharyo Original & E-Suite) screens', () => {
       <S1ESuiteDoorIndicator snapshot={{ ...baseSnapshot, doorState: 'closed' }} />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite door indicator: CLOSED · BLUE'),
+      screen.getByLabelText('Series 1 Refurbish door indicator: CLOSED · BLUE'),
     ).toBeInTheDocument();
     expect(container.querySelector('.animate-led-blink-1hz')).toBeNull();
 
@@ -478,7 +499,7 @@ describe('Series 1 (Kinkisharyo Original & E-Suite) screens', () => {
       />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite door indicator: OPENING · BLUE'),
+      screen.getByLabelText('Series 1 Refurbish door indicator: OPENING · BLUE'),
     ).toBeInTheDocument();
     expect(container.querySelector('.animate-led-blink-1hz')).toBeInTheDocument();
 
@@ -486,7 +507,7 @@ describe('Series 1 (Kinkisharyo Original & E-Suite) screens', () => {
       <S1ESuiteDoorIndicator snapshot={{ ...baseSnapshot, doorState: 'open' }} />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite door indicator: OPEN · GREEN'),
+      screen.getByLabelText('Series 1 Refurbish door indicator: OPEN · GREEN'),
     ).toBeInTheDocument();
     expect(container.querySelector('.animate-led-blink-1hz')).toBeNull();
 
@@ -494,9 +515,31 @@ describe('Series 1 (Kinkisharyo Original & E-Suite) screens', () => {
       <S1ESuiteDoorIndicator snapshot={{ ...baseSnapshot, doorState: 'closing' }} />,
     );
     expect(
-      screen.getByLabelText('Series 1 E-Suite door indicator: CLOSING'),
+      screen.getByLabelText('Series 1 Refurbish door indicator: CLOSING'),
     ).toBeInTheDocument();
     expect(container.querySelector('.animate-led-blink-1hz')).toBeInTheDocument();
+  });
+
+  it('assigns unique SVG filter IDs across multiple S1ESuiteDoorIndicator instances', () => {
+    const { container } = render(
+      <>
+        <S1ESuiteDoorIndicator snapshot={{ ...baseSnapshot, doorState: 'closed' }} />
+        <S1ESuiteDoorIndicator snapshot={{ ...baseSnapshot, doorState: 'open' }} />
+      </>,
+    );
+
+    const filters = Array.from(container.querySelectorAll('filter'));
+    expect(filters).toHaveLength(2);
+    const ids = filters.map((f) => f.getAttribute('id'));
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toBeTruthy();
+    expect(ids[0]).not.toBe(ids[1]);
+
+    const filteredGroups = Array.from(container.querySelectorAll('g[filter]'));
+    expect(filteredGroups.map((g) => g.getAttribute('filter'))).toEqual([
+      `url(#${ids[0]})`,
+      `url(#${ids[1]})`,
+    ]);
   });
 });
 

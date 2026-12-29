@@ -10,7 +10,8 @@ import {
   measureLedText,
 } from '../shared';
 
-// UNVERIFIED: exact LED WxH pixel grid and official amber hex not confirmed.
+// Amber palette aligned with Sound Transit Line Yellow (#f5a623; physical diode color may vary).
+// UNVERIFIED: exact LED WxH pixel grid not published.
 // Matches 2-digit windshield run number observed in wm-s1-wilburton-2line-jul2025.jpg (e.g. "32").
 const COLS = 16;
 const ROWS = 11;

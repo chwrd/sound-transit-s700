@@ -12,7 +12,8 @@ import {
   normalizeLedText,
 } from '../shared';
 
-// UNVERIFIED: exact LED WxH pixel grid, font family, and official RGB/amber hex values not confirmed.
+// Amber palette aligned with Sound Transit Line Yellow (#f5a623; physical diode color may vary).
+// UNVERIFIED: exact LED WxH pixel grid and font family not published (Woojin IS America E-Suite retrofit).
 // Matches Nov 2026 E-Suite front retrofit in stb-esuite-IMG_5670.jpg, st-blog-Image-41-1line.jpg, wm-s1-refurb-01.jpg.
 const COLS = 112;
 const ROWS = 16;
@@ -103,7 +104,7 @@ export function S1ESuiteFrontLed({
         bloom={bloom}
         renderFrame={renderFrame}
         ticksPerSecond={12}
-        ariaLabel={`Series 1 E-Suite front LED sign: ${snapshot.lineId} Line ${destination}`}
+        ariaLabel={`Series 1 Refurbish front LED sign: ${snapshot.lineId} Line ${destination}`}
       />
     </div>
   );

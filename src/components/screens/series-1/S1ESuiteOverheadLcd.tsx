@@ -4,7 +4,8 @@ import React, { useMemo } from 'react';
 import type { S1OverheadLcdProps } from '@/lib/types';
 import { LINE_BULLET_HEX } from '../shared';
 
-// UNVERIFIED: official LCD resolution and exact font family not confirmed.
+// Woojin IS America E-Suite retrofit LCD.
+// UNVERIFIED: official LCD resolution and onboard UI font family not published (station wayfinding uses Rotis Semi Serif).
 // Route bar uses official Sound Transit Line Green (#28813f) / Line Blue (#007cad).
 // Behavior verified (Seattle Transit Blog, Nov 25, 2026): the right-hand gray panel updates
 // to show the exit side when the train approaches a station.
@@ -113,7 +114,7 @@ export function S1ESuiteOverheadLcd({
     <div
       className={`relative flex h-full w-full flex-col overflow-hidden bg-[#0e1013] select-none ${className}`}
       style={{ containerType: 'size' }}
-      aria-label={`Series 1 E-Suite overhead 4-stop LCD (${snapshot.lineId} Line)`}
+      aria-label={`Series 1 Refurbish overhead 4-stop LCD (${snapshot.lineId} Line)`}
     >
       {/* Stretched LCD glass viewport inside thin housing rim */}
       <div className="relative flex h-full w-full overflow-hidden bg-[#f8fafc]">

@@ -76,7 +76,7 @@ export function S1ESuiteInteriorLed({
         bloom={bloom}
         renderFrame={renderFrame}
         ticksPerSecond={12}
-        ariaLabel={`Series 1 E-Suite interior wall LED: ${displayText}`}
+        ariaLabel={`Series 1 Refurbish interior wall LED: ${displayText}`}
       />
     </div>
   );

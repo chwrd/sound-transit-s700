@@ -14,9 +14,9 @@ Switch between fleet families and display suites in the toolbar (or click any be
 - **Front Exterior LED (`73:10`)** with leading (amber) / trailing (red) cab marker bars (`112×16` matrix + outer marker bars)
 - **Run # LED (`21:11`, 3-digit)** and **Door Jamb LEDs (`4:3`, blue closed / `~2.0 Hz` hard-blinking green opening / green open / `~2.0 Hz` hard-blinking red closing)**
 
-### Series 1 — Kinkisharyo (`Original` / `E-Suite`)
+### Series 1 — Kinkisharyo (`Original` / `Refurbish`)
 - **Original:** Monochrome amber Front (`104:14`), 2-digit Run # (`16:11`), Side (`96:14`), and Interior (`112:14`) LEDs (no overhead LCD or door LED bars)
-- **E-Suite (refurbished):** 4-stop Overhead LCD (`36:9`, with exit-side gray panel), title-case Interior LED (`112:16`), RGB-bullet Side (`104:16`) and Front (`112:16`) LEDs, 3-digit Run # (`23:11`), and 3-bar Door LEDs (`4:3`, blue closed / `1.0 Hz` hard-blinking blue opening / green open / `1.0 Hz` hard-blinking red closing — closing color unverified)
+- **Refurbish (E-Suite):** 4-stop Overhead LCD (`36:9`, with exit-side gray panel), title-case Interior LED (`112:16`), RGB-bullet Side (`104:16`) and Front (`112:16`) LEDs, 3-digit Run # (`23:11`), and 3-bar Door LEDs (`4:3`, blue closed / `1.0 Hz` hard-blinking blue opening / green open / `1.0 Hz` hard-blinking red closing — closing color unverified)
 
 ### Platform PIMS (optional toggle)
 - **Station Platform PIMS (`32:9`):** Overhead arrival board rendered in its own `#platform-pims` band below the `h-dvh` onboard stage (so toggling it never resizes onboard displays), with configurable alert severity (`info`, `warning`, `emergency`) and custom alert text in Sim mode.
@@ -26,8 +26,8 @@ Switch between fleet families and display suites in the toolbar (or click any be
 
 ## Modes
 
-- **Sim Mode (default):** Runs locally with seeded Link 1 Line (`034`, `005`, `054`) and 2 Line (`036`, `053`, `065`) trains and no API key required. Stops automatically cycle doors through `opening → open → closing → closed`. The overlay **Debug** drawer (right edge, never shrinks displays) exposes playback/speed, stop scrub, direction toggle, phase override, delay offset, Run #, cab markers (S700 only), LED bloom, door state/side (when equipped), and platform alerts.
-- **Live Mode:** Polls server-side API routes every 12 seconds for keyless Sound Transit GTFS-RT protobuf telemetry (`vehicle_positions.pb` and `trip_updates.pb`) and service alerts (`alerts_pb.json`), estimates live speed (`~mph`) from consecutive GPS coordinates (since Sound Transit omits `position.speed`), and auto-selects Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle/car IDs when inferable.
+- **Live Mode (default):** Polls server-side API routes every 12 seconds for keyless Sound Transit GTFS-RT protobuf telemetry (`vehicle_positions.pb` and `trip_updates.pb`) and service alerts (`alerts_pb.json`), shows each train's current/last station in the train selector, estimates live speed (`~mph`) from consecutive GPS coordinates (since Sound Transit omits `position.speed`), and auto-selects Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle/car IDs when inferable.
+- **Sim Mode:** Runs locally with **14 seeded trains** — 7 on the **1 Line** (`034`, `005`, `054`, `012`, `041`, `019`, `027`) and 7 on the **2 Line** (`036`, `053`, `065`, `042`, `058`, `049`, `071`), including S700 and S1 Refurbish cars (`110`, `113`), termini, SeaTac Airport, and side/island platforms — with no API key required. Stops automatically cycle doors through `opening → open → closing → closed`. The overlay **Debug** drawer (right edge, never shrinks displays) exposes train selection, playback/speed, stop scrub, direction toggle, phase override, delay offset, Run #, cab markers (S2 & S1 Refurbish), LED bloom, door state/side (when equipped), and platform alerts.
 
 ## Getting Started
 
@@ -81,7 +81,7 @@ src/
       trains/route.ts               # Live fleet endpoint
       train/[id]/route.ts           # Live single-train endpoint
     globals.css                     # Theme tokens, scrollbar, and utility styles
-    layout.tsx                      # Root layout, Geist fonts, metadata
+    layout.tsx                      # Root layout, IBM Plex Sans & JetBrains Mono, metadata
     page.tsx                        # Toolbar, fleet-strict display grids, Sim/Live wiring
   components/
     DebugDrawer.tsx                 # Overlay fleet-scoped Debug sidebar (Sim mode)
@@ -90,7 +90,7 @@ src/
     ScreenBezel.tsx                 # Aspect-locked bezel (padding-subtracted) + lightbox modal
     screens/
       platform/PlatformPimsBoard.tsx
-      series-1/                     # Original & E-Suite LED/LCD/door screens
+      series-1/                     # Original & Refurbish (E-Suite) LED/LCD/door screens
       series-2/                     # S700 PIMS & Classic LED/LCD/door screens
       shared/                       # LedMatrixCanvas, ledFont, LineBullet
   data/
@@ -124,4 +124,4 @@ Core line and UI colors follow Sound Transit's published brand/GTFS palette, whi
 ## Notes
 
 - Generated route data covers **39 total stops** across the **1 Line** (27 stops: Federal Way Downtown – Lynnwood City Center) and **2 Line** (26 stops: Downtown Redmond – Lynnwood City Center), including **14 shared spine stops** (with Pinehurst infill at NE 130th St).
-- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `87` tests).
+- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `91` tests).

@@ -242,6 +242,8 @@ describe('ScreenBezel display sizing invariant', () => {
     };
 
     render(<HomePage />);
+    // Switch to Sim immediately so no live fetch runs during sizing checks
+    fireEvent.click(screen.getByRole('button', { name: /^Sim$/i }));
 
     // Use a large square stage box so neither axis clamps ratios artificially
     mockStageRect = { width: 2008, height: 2008 };
@@ -266,14 +268,14 @@ describe('ScreenBezel display sizing invariant', () => {
     checkViewportRatio(/Expand S1 Original Side LED/i, 96 / 14);
     checkViewportRatio(/Expand S1 Original Interior LED/i, 112 / 14);
 
-    // Series 1 E-Suite
-    fireEvent.click(screen.getByRole('button', { name: /^E-Suite$/i }));
+    // Series 1 Refurbish
+    fireEvent.click(screen.getByRole('button', { name: /^Refurbish$/i }));
     act(() => {
       for (const cb of resizeCallbacks) cb();
     });
-    checkViewportRatio(/Expand E-Suite Interior LED/i, 112 / 16);
-    checkViewportRatio(/Expand E-Suite Side LED/i, 104 / 16);
-    checkViewportRatio(/Expand E-Suite Front LED/i, 112 / 16);
+    checkViewportRatio(/Expand Refurbish Interior LED/i, 112 / 16);
+    checkViewportRatio(/Expand Refurbish Side LED/i, 104 / 16);
+    checkViewportRatio(/Expand Refurbish Front LED/i, 112 / 16);
     checkViewportRatio(/Expand Run #/i, 23 / 11);
   });
 });
@@ -281,6 +283,7 @@ describe('ScreenBezel display sizing invariant', () => {
 describe('HomePage layout isolation invariants', () => {
   it('overlays DebugDrawer without becoming a flex sibling of <main>', () => {
     render(<HomePage />);
+    fireEvent.click(screen.getByRole('button', { name: /^Sim$/i }));
 
     const mainEl = document.querySelector('main');
     expect(mainEl).toBeInTheDocument();
@@ -301,6 +304,7 @@ describe('HomePage layout isolation invariants', () => {
 
   it('mounts PlatformPimsBoard outside <main> and outside the h-dvh onboard stage', () => {
     render(<HomePage />);
+    fireEvent.click(screen.getByRole('button', { name: /^Sim$/i }));
 
     const mainEl = document.querySelector('main')!;
     const onboardLcd = getViewport(

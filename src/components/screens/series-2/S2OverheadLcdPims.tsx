@@ -122,7 +122,9 @@ function StationPill({
  *     underlying 3-stop strip stays fixed.
  *   - Line-colored capsule borders (`#28813f` 1L / `#007cad` 2L).
  *
- * UNVERIFIED: official Televic panel dimensions/resolution, official font family,
+ * Televic Rail LiveCoM Suite passenger information system.
+ * UNVERIFIED: official Televic panel dimensions/resolution, onboard UI font family
+ * (station signage uses Rotis Semi Serif; brand uses Akzidenz-Grotesk),
  * backlit `Please Hold On` yellow hex (white-balance-corrected from 9DIyS097BnQ @ 0:31),
  * exact `EXIT` / `Please Hold On` timing, and `Connect to` badge behavior off shared spine.
  */
