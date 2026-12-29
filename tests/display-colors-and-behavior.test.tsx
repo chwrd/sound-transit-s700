@@ -164,7 +164,7 @@ describe('S2OverheadLcdPims colors and overlay behavior', () => {
     checkHoldOnVisible(false);
   });
 
-  it('shows left teal EXIT overlay (#008281) on INCOMING_AT/STOPPED_AT for both directions and hides header text', () => {
+  it('shows left green EXIT overlay (#0d7b42) on INCOMING_AT/STOPPED_AT for both directions and hides header text', () => {
     const { container, rerender } = render(
       <S2OverheadLcdPims
         snapshot={{
@@ -179,7 +179,7 @@ describe('S2OverheadLcdPims colors and overlay behavior', () => {
     );
 
     const leftExit = screen.getByLabelText('Exit left');
-    expect(leftExit.style.backgroundColor).toBe('rgb(0, 130, 129)'); // #008281
+    expect(leftExit.style.backgroundColor).toBe('rgb(13, 123, 66)'); // #0d7b42
     expect(leftExit).toHaveClass('left-0', 'absolute');
     expect(leftExit.style.width).toBe('23%');
     expect(screen.queryByText('Please Hold On')).not.toBeInTheDocument();
@@ -209,7 +209,7 @@ describe('S2OverheadLcdPims colors and overlay behavior', () => {
 
     const rightExit = screen.getByLabelText('Exit right');
     expect(rightExit).toHaveClass('left-0', 'absolute');
-    expect(rightExit.style.backgroundColor).toBe('rgb(0, 130, 129)');
+    expect(rightExit.style.backgroundColor).toBe('rgb(13, 123, 66)');
     expect(headerInner.style.opacity).toBe('0');
 
     // 2 Line pill border uses Line Blue (#007cad)

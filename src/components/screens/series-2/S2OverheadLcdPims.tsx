@@ -47,10 +47,11 @@ function buildStopNode(
   };
 }
 
-// Official Sound Transit Wave Green / Wave Teal (PMS 3298 C, soundtransit.org Brand Guidelines)
-// used for the left full-height EXIT overlay alongside official Line Green (#28813f) / Line Blue (#007cad).
+// Derived from the WB-invariant linear sRGB ratio between EXIT (#02cbd9) and 1 Line spine (#0bd5d0)
+// measured in the same backlit frame of 9DIyS097BnQ (linear ratio [0.181, 0.898, 1.100]),
+// applied to official Sound Transit Line Green #28813f -> #0d7b42 (H=149° S=81% L=27%, 5.34:1 vs white).
 // UNVERIFIED: Televic-internal LCD stylesheet hexes are not published.
-const PIMS_EXIT_HEX = '#008281';
+const PIMS_EXIT_HEX = '#0d7b42';
 
 function StationPill({
   node,
@@ -451,7 +452,7 @@ export function S2OverheadLcdPims({
           style={{
             width: '23%',
             padding: '10cqh 0 12cqh',
-            // Official Sound Transit Wave Green / Wave Teal (#008281, PMS 3298 C)
+            // Derived from 9DIyS097BnQ linear RGB ratio (EXIT / 1L spine) applied to official #28813f
             backgroundColor: PIMS_EXIT_HEX,
             gap: '10cqh',
           }}
