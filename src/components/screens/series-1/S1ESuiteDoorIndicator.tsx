@@ -4,11 +4,12 @@ import React from 'react';
 import type { DoorIndicatorProps, DoorState } from '@/lib/types';
 
 // Matches 3-bar E-Suite doorway indicator (1 horizontal overhead bar + 2 vertical jamb bars) per
-// Seattle Transit Blog (Nov 25, 2026) & stb-esuite-IMG_5674-2.jpg / IMG_5675.jpg / wm-s1-refurb-01/02.jpg:
-// - Closed/idle: solid blue
-// - Opening soon ("when the door will open soon"): flashing blue
-// - Fully open: solid green
-// UNVERIFIED: closing flash color/frequency not explicitly stated in the Nov 2026 STB report.
+// Seattle Transit Blog (Nov 25, 2026), stb-esuite-IMG_5674-2.jpg / IMG_5675.jpg, wm-s1-refurb-01/02.jpg,
+// and Bluesky video mesmith35673/3n35xiaxoks26 (30fps):
+// - Closed/idle: solid blue (note: bsky 3n35xiaxoks26 shows 1.0 Hz hard-blink blue on active-side closed door)
+// - Opening soon ("when the door will open soon"): hard-blinking blue at 1.0 Hz (0.50s ON / 0.50s OFF)
+// - Fully open: solid green (note: bsky 3n35xiaxoks26 shows 1.0 Hz hard-blink green while open)
+// UNVERIFIED: closing flash color/frequency not explicitly stated in the Nov 2026 STB report or bsky clip.
 
 function resolveDoorState(
   explicitState: DoorState | undefined,
@@ -120,7 +121,7 @@ export function S1ESuiteDoorIndicator({
 
         {/* 3 E-Suite LED Light Bars: 1 horizontal overhead + 2 vertical jamb bars */}
         <g
-          className={isPulse ? 'animate-pulse' : ''}
+          className={isPulse ? 'animate-led-blink-1hz' : ''}
           filter="url(#s1-door-bar-glow)"
         >
           {/* Top horizontal overhead LED bar */}

@@ -97,7 +97,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
 
   return (
     <aside
-      className="animate-drawer-in flex h-full w-[320px] shrink-0 flex-col border-l border-white/[0.08] bg-[#0b0f16]/95 shadow-[-12px_0_32px_rgba(0,0,0,0.45)] backdrop-blur-md"
+      className="animate-drawer-in absolute top-0 right-0 bottom-0 z-30 flex w-[320px] flex-col border-l border-white/[0.08] bg-[#0b0f16]/95 shadow-[-12px_0_32px_rgba(0,0,0,0.55)] backdrop-blur-md"
       aria-label="Simulation controls"
     >
       {/* Drawer Header */}

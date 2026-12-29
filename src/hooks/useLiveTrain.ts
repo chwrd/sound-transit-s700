@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SpeedTracker } from '@/lib/speed';
 import {
   inferSeriesFromVehicleId,
   type FleetSeries,
@@ -43,6 +44,37 @@ export function useLiveTrain({
   const [stale, setStale] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const selectedIdRef = useRef<string | null>(selectedTrainId);
+  const speedTrackerRef = useRef<SpeedTracker | null>(null);
+
+  const applyClientSpeedEstimate = useCallback((train: TrainSnapshot): TrainSnapshot => {
+    if (speedTrackerRef.current == null) {
+      speedTrackerRef.current = new SpeedTracker();
+    }
+    const tracker = speedTrackerRef.current;
+    const timestampMs = Date.parse(train.timestamp);
+    if (!Number.isFinite(timestampMs)) return train;
+
+    const estimate = tracker.update(train.id, {
+      lat: train.lat,
+      lon: train.lon,
+      timestampMs,
+      phase: train.phase,
+      reportedSpeedMph:
+        train.speedSource === 'reported' ? train.speedMph : undefined,
+    });
+
+    if (train.speedSource === 'reported' || train.speedMph !== undefined) {
+      return train;
+    }
+    if (estimate.speedMph === undefined) {
+      return train;
+    }
+    return {
+      ...train,
+      speedMph: estimate.speedMph,
+      speedSource: estimate.speedSource,
+    };
+  }, []);
 
   useEffect(() => {
     selectedIdRef.current = selectedTrainId;
@@ -79,7 +111,7 @@ export function useLiveTrain({
           return;
         }
 
-        const list = payload?.trains ?? [];
+        const list = (payload?.trains ?? []).map(applyClientSpeedEstimate);
         setTrains(list);
         setStatusCode(res.status);
         setError(payload?.error ?? null);
@@ -98,7 +130,11 @@ export function useLiveTrain({
           });
           if (detailRes.ok) {
             const detailPayload = (await detailRes.json()) as TrainDetailApiResponse;
-            setDetailTrain(detailPayload.train ?? null);
+            setDetailTrain(
+              detailPayload.train
+                ? applyClientSpeedEstimate(detailPayload.train)
+                : null,
+            );
             if (detailPayload.updatedAt) setUpdatedAt(detailPayload.updatedAt);
             if (detailPayload.stale) setStale(true);
           } else {
@@ -115,7 +151,7 @@ export function useLiveTrain({
         setLoading(false);
       }
     },
-    [enabled, lineId],
+    [enabled, lineId, applyClientSpeedEstimate],
   );
 
   useEffect(() => {

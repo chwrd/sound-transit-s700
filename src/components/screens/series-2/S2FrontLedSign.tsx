@@ -6,6 +6,7 @@ import {
   AMBER_LED_PALETTE,
   GLYPH_HEIGHT,
   LedMatrixCanvas,
+  RED_LED_PALETTE,
   drawLineSquareToBuffer,
   drawScrollingTextToBuffer,
 } from '@/components/screens/shared';
@@ -34,9 +35,11 @@ export function S2FrontLedSign({
   className = '',
 }: BaseLedScreenProps) {
   const isLeading = snapshot.isLeadingCab !== false;
-  const markerColor = isLeading ? '#ffaa1d' : '#ef4444';
+  const markerColor = isLeading
+    ? AMBER_LED_PALETTE.primary
+    : RED_LED_PALETTE.primary;
   const markerGlow = isLeading
-    ? '0 0 10px rgba(255,170,29,0.75), 0 0 22px rgba(255,170,29,0.35)'
+    ? '0 0 10px rgba(245,166,35,0.75), 0 0 22px rgba(245,166,35,0.35)'
     : '0 0 10px rgba(239,68,68,0.8), 0 0 22px rgba(239,68,68,0.38)';
 
   const destination = useMemo(

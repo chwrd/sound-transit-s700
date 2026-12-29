@@ -47,39 +47,42 @@ function buildStopNode(
   };
 }
 
+// Official Sound Transit Wave Green / Wave Teal (PMS 3298 C, soundtransit.org Brand Guidelines)
+// used for the left full-height EXIT overlay alongside official Line Green (#28813f) / Line Blue (#007cad).
+// UNVERIFIED: Televic-internal LCD stylesheet hexes are not published.
+const PIMS_EXIT_HEX = '#008281';
+
 function StationPill({
   node,
   lineId,
   variant,
-  subtleCue,
 }: {
   node: StopNodeInfo;
   lineId: LineId;
   variant: 'passed' | 'active' | 'upcoming';
-  subtleCue?: boolean;
 }) {
   const isActive = variant === 'active';
   const isPassed = variant === 'passed';
-  const bulletSize = isActive ? '14cqh' : '11cqh';
+  const bulletSize = isActive ? '16cqh' : '12.5cqh';
   const linesToRender: LineId[] = node.isSharedSpine ? ['1', '2'] : [lineId];
+  const lineHex = LINE_BULLET_HEX[lineId];
 
-  const borderColor = isActive
-    ? '#111827'
-    : isPassed
-      ? 'rgba(31,41,55,0.42)'
-      : '#1f2937';
+  // Video-verified (9DIyS097BnQ): capsule borders match the active line color
+  // (faded when passed) rather than dark gray/black.
+  const borderColor = isPassed
+    ? lineId === '1'
+      ? 'rgba(40,129,63,0.45)'
+      : 'rgba(0,124,173,0.45)'
+    : lineHex;
 
   return (
     <div
       className="relative flex items-center justify-center rounded-full"
       style={{
-        padding: isActive ? '2.1cqh 1.25cqw' : '1.6cqh 0.95cqw',
-        gap: isActive ? '0.55cqw' : '0.4cqw',
-        backgroundColor: isPassed ? 'rgba(229,238,248,0.86)' : '#eef5fc',
-        border: `${isActive ? '1.1cqh' : '0.7cqh'} solid ${borderColor}`,
-        boxShadow: subtleCue
-          ? `0 0 0 1.4cqh ${lineId === '1' ? 'rgba(40,129,63,0.22)' : 'rgba(0,124,173,0.22)'}`
-          : 'none',
+        padding: isActive ? '2.2cqh 1.05cqw' : '1.7cqh 0.8cqw',
+        gap: isActive ? '0.45cqw' : '0.32cqw',
+        backgroundColor: isPassed ? 'rgba(232,243,253,0.88)' : '#f0f7fe',
+        border: `${isActive ? '1.2cqh' : '0.8cqh'} solid ${borderColor}`,
         opacity: isPassed ? 0.5 : 1,
       }}
     >
@@ -90,10 +93,10 @@ function StationPill({
         <span
           className="font-semibold tabular-nums leading-none"
           style={{
-            color: '#111827',
-            fontSize: isActive ? '13.5cqh' : '10.6cqh',
+            color: isPassed ? 'rgba(15,23,42,0.55)' : '#111827',
+            fontSize: isActive ? '15.5cqh' : '12cqh',
             letterSpacing: '-0.02em',
-            marginLeft: '0.15cqw',
+            marginLeft: '0.1cqw',
           }}
         >
           {node.stationCode}
@@ -104,13 +107,79 @@ function StationPill({
 }
 
 /**
- * Series 2 Siemens S700 PIMS ("jelly beans") stretched overhead LCD.
- * References: new-map-displays-spotted-on-the-1-line-v0-29a2z8egp8ff1.webp (1 Line),
- * stb-s700-pims-shared-spine-IMG_8108.jpeg (shared spine), wm-s700-259b-pims-2line.jpg (2 Line).
+ * Series 2 Siemens S700 PIMS ("jelly beans") stretched overhead LCD (`24 / 5`, ~4.8:1).
+ * References:
+ * - new-map-displays-spotted-on-the-1-line-v0-29a2z8egp8ff1.webp (1 Line in-transit)
+ * - stb-s700-pims-shared-spine-IMG_8108.jpeg (shared spine in-transit)
+ * - wm-s700-259b-pims-2line.jpg (2 Line East in-transit)
+ * - YouTube 9DIyS097BnQ (Dec 5, 2026, South Bay Transit Videos, 1080p60):
+ *   - Slim dark header bar (~20% of LCD height); lower strip (~80%).
+ *   - Full-height left teal `EXIT` overlay (`←` / `→`; `23%` of `4.8:1` ≈ `1.10:1`;
+ *     video estimate `~20.2–20.5%`) on `INCOMING_AT` / `STOPPED_AT`; header text fades out,
+ *     underlying 3-stop strip stays fixed.
+ *   - Full-height right `Please Hold On` overlay (`23%` of `4.8:1` ≈ `1.10:1`;
+ *     video estimate `~20.2–20.5%`) during `IN_TRANSIT_TO`; header text remains visible,
+ *     underlying 3-stop strip stays fixed.
+ *   - Line-colored capsule borders (`#28813f` 1L / `#007cad` 2L).
  *
- * UNVERIFIED: official font family, exact hex palette, approaching/door-open overlay cue,
- * and Connect-to badge behavior off shared spine.
+ * UNVERIFIED: official Televic panel dimensions/resolution, official font family,
+ * backlit `Please Hold On` yellow hex (white-balance-corrected from 9DIyS097BnQ @ 0:31),
+ * exact `EXIT` / `Please Hold On` timing, and `Connect to` badge behavior off shared spine.
  */
+function ExitArrowIcon({
+  direction,
+  width,
+  height,
+}: {
+  direction: 'left' | 'right';
+  width: string;
+  height: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 36 26"
+      fill="currentColor"
+      aria-hidden="true"
+      style={{ width, height }}
+    >
+      {direction === 'left' ? (
+        <path d="M13.8 2.2a2.1 2.1 0 0 1 2.95 0 2.1 2.1 0 0 1 0 2.95L10.8 11H32a2 2 0 1 1 0 4H10.8l5.95 5.85a2.1 2.1 0 0 1-2.95 2.95l-9.5-9.5a2.1 2.1 0 0 1 0-2.95l9.5-9.15Z" />
+      ) : (
+        <path d="M22.2 2.2a2.1 2.1 0 0 0-2.95 0 2.1 2.1 0 0 0 0 2.95L25.2 11H4a2 2 0 1 0 0 4h21.2l-5.95 5.85a2.1 2.1 0 0 0 2.95 2.95l9.5-9.5a2.1 2.1 0 0 0 0-2.95l-9.5-9.15Z" />
+      )}
+    </svg>
+  );
+}
+
+function HoldOnStrapIcon() {
+  return (
+    <svg
+      viewBox="0 0 56 64"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={{ width: '56cqh', height: '64cqh' }}
+    >
+      {/* Vertical overhead strap anchored flush to the top edge (9DIyS097BnQ @ 0:31) */}
+      <line x1="28" y1="0" x2="28" y2="14" strokeWidth="2.8" />
+      {/* Tall triangular handhold */}
+      <path d="M28 14 14 42h28L28 14Z" strokeWidth="2.8" />
+      {/* Gripping hand curled around bottom bar with subtle knuckle gaps */}
+      <path
+        d="M21 41.5c0-2.4 1.6-3.8 3.6-3.8h6.8c2 0 3.6 1.4 3.6 3.8v6.2c0 4.2-3 7.3-7 7.3h-2l-1.5 9h-6l1.4-9.8C22 52.8 21 50.4 21 47.7v-6.2Z"
+        fill="currentColor"
+        stroke="none"
+      />
+      <rect x="23" y="39.5" width="1.7" height="4.8" rx="0.8" fill="#faea91" stroke="none" />
+      <rect x="26.2" y="39.5" width="1.7" height="4.8" rx="0.8" fill="#faea91" stroke="none" />
+      <rect x="29.4" y="39.5" width="1.7" height="4.8" rx="0.8" fill="#faea91" stroke="none" />
+      <rect x="32.6" y="39.5" width="1.7" height="4.8" rx="0.8" fill="#faea91" stroke="none" />
+    </svg>
+  );
+}
+
 export function S2OverheadLcdPims({
   snapshot,
   stops,
@@ -146,96 +215,109 @@ export function S2OverheadLcdPims({
   }, [stops, snapshot.lineId, snapshot.direction, snapshot.phase, snapshot.currentStopId, snapshot.nextStopId, snapshot.currentStopIndex, stationMeta]);
 
   const headsign = cleanStopName(snapshot.headsign);
-  // UNVERIFIED: exact approaching/door-open visual overlay not observed in static photos
-  const showSubtleArrivalCue =
-    snapshot.phase === 'INCOMING_AT' || snapshot.phase === 'STOPPED_AT';
+  const showExitPanel =
+    (snapshot.phase === 'INCOMING_AT' || snapshot.phase === 'STOPPED_AT') &&
+    snapshot.doorSide !== 'none';
+  // Video-verified cycling (9DIyS097BnQ @ 0:29-0:38): `Please Hold On` toggles ON/OFF
+  // during IN_TRANSIT_TO. Exact durations/cadence remain UNVERIFIED.
+  const showHoldOnCard =
+    !showExitPanel &&
+    snapshot.phase === 'IN_TRANSIT_TO' &&
+    ((snapshot.progressToNextStop >= 0.14 && snapshot.progressToNextStop < 0.3) ||
+      (snapshot.progressToNextStop >= 0.52 && snapshot.progressToNextStop < 0.68)) &&
+    Boolean(prevNode && activeNode);
 
   return (
     <div
-      className={`flex h-full w-full flex-col overflow-hidden select-none font-sans ${className}`}
+      className={`relative flex h-full w-full flex-col overflow-hidden select-none font-sans ${className}`}
       style={{
-        // UNVERIFIED: approximate sampled hex color
-        backgroundColor: '#d7e6f5',
+        // Official Sound Transit Neutral Base (#f5f5f5)
+        backgroundColor: '#f5f5f5',
       }}
     >
-      {/* Top dark charcoal header bar */}
+      {/* Top dark slate-charcoal header bar — black-point-calibrated from 9DIyS097BnQ (~#1f2833), slim ~20% height */}
       <div
         className="flex shrink-0 items-center justify-between"
         style={{
-          height: '29%',
-          padding: '0 2.6cqw',
-          // UNVERIFIED: approximate sampled hex color
-          backgroundColor: '#0e1116',
+          height: '20%',
+          padding: '0 2.2cqw',
+          // UNVERIFIED: black-point-subtracted from 9DIyS097BnQ (header [37,62,95] vs bezel glare [28,30,44])
+          backgroundColor: '#1f2833',
         }}
       >
         <div
-          className="flex min-w-0 items-center"
-          style={{ gap: '0.85cqw' }}
+          className="flex min-w-0 flex-1 items-center justify-between transition-opacity duration-150"
+          style={{ opacity: showExitPanel ? 0 : 1 }}
         >
-          <LineBullet lineId={snapshot.lineId} size="14cqh" />
-          <span
-            className="truncate font-medium text-white leading-none"
-            style={{ fontSize: '12.5cqh', letterSpacing: '-0.01em' }}
+          <div
+            className="flex min-w-0 items-center"
+            style={{ gap: '0.65cqw' }}
           >
-            Line to {headsign}
-          </span>
-          {snapshot.servesAirport ? (
-            <svg
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-label="Serves SeaTac Airport"
-              className="shrink-0 text-white"
-              style={{ width: '11cqh', height: '11cqh' }}
+            <LineBullet lineId={snapshot.lineId} size="13cqh" />
+            <span
+              className="truncate font-medium text-white leading-none"
+              style={{ fontSize: '12cqh', letterSpacing: '-0.01em' }}
             >
-              <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z" />
-            </svg>
+              Line to {headsign}
+            </span>
+            {snapshot.servesAirport ? (
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-label="Serves SeaTac Airport"
+                className="shrink-0 text-white"
+                style={{ width: '10.5cqh', height: '10.5cqh' }}
+              >
+                <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z" />
+              </svg>
+            ) : null}
+          </div>
+
+          {/* UNVERIFIED: exact transfer prompt visibility rules off shared spine */}
+          {snapshot.connectToLine ? (
+            <div
+              className="flex shrink-0 items-center"
+              style={{ gap: '0.6cqw' }}
+            >
+              <span
+                className="font-medium text-white leading-none"
+                style={{ fontSize: '11.5cqh' }}
+              >
+                Connect to
+              </span>
+              <LineBullet lineId={snapshot.connectToLine} size="13cqh" />
+            </div>
           ) : null}
         </div>
-
-        {/* UNVERIFIED: exact transfer prompt visibility rules off shared spine */}
-        {snapshot.connectToLine ? (
-          <div
-            className="flex shrink-0 items-center"
-            style={{ gap: '0.7cqw' }}
-          >
-            <span
-              className="font-medium text-white leading-none"
-              style={{ fontSize: '12cqh' }}
-            >
-              Connect to
-            </span>
-            <LineBullet lineId={snapshot.connectToLine} size="14cqh" />
-          </div>
-        ) : null}
       </div>
 
-      {/* Lower pale blue-gray strip with line spine and 3 jelly-bean nodes */}
+      {/* Lower pale blue-gray strip (~80% height) — fixed 3-node layout never shifts underneath overlays */}
       <div
         className="relative flex flex-1 items-center overflow-hidden"
         style={{
-          // UNVERIFIED: approximate sampled hex gradient
+          // Official Sound Transit Neutral Base (#f5f5f5) with subtle screen shading
           background:
-            'linear-gradient(180deg, #ddeaf7 0%, #d4e5f5 55%, #cddff2 100%)',
+            'linear-gradient(180deg, #f8f9fa 0%, #f5f5f5 55%, #eceff2 100%)',
         }}
       >
-        {/* Full-width horizontal line-color spine */}
+        {/* Full-width horizontal line-color spine (~25% down strip, ~12% thick per 9DIyS097BnQ) */}
         <div
           className="absolute inset-x-0"
           style={{
-            top: '31%',
-            height: '13%',
+            top: '25%',
+            height: '12%',
             transform: 'translateY(-50%)',
             backgroundColor: lineHex,
           }}
         />
 
-        {/* White double chevron (>>) on spine between passed and active stop */}
+        {/* White double chevron (>>) on spine — fixed position visible right of EXIT overlay */}
         {prevNode && activeNode ? (
           <div
             className="pointer-events-none absolute flex items-center justify-center text-white/90"
             style={{
-              left: '32.25%',
-              top: '31%',
+              left: '29%',
+              top: '25%',
               transform: 'translate(-50%, -50%)',
               zIndex: 2,
             }}
@@ -248,7 +330,7 @@ export function S2OverheadLcdPims({
               strokeWidth="2.8"
               strokeLinecap="round"
               strokeLinejoin="round"
-              style={{ width: '2.4cqw', height: '5.5cqh' }}
+              style={{ width: '2cqw', height: '5.5cqh' }}
             >
               <path d="M4 2l5 5-5 5" />
               <path d="M13 2l5 5-5 5" />
@@ -256,18 +338,21 @@ export function S2OverheadLcdPims({
           </div>
         ) : null}
 
-        {/* 3 windowed station node columns */}
-        <div className="relative z-10 flex h-full w-full items-stretch">
-          {/* Passed / previous station */}
+        {/* Always-mounted symmetric 3-column strip (26% | 48% | 26%) -> centers 13% | 50% | 87% */}
+        <div
+          data-testid="pims-node-strip"
+          className="relative z-10 flex h-full w-full items-stretch"
+        >
+          {/* Passed / previous station (center 13%; cleanly covered by left EXIT overlay) */}
           <div
             className="relative flex flex-col items-center"
-            style={{ width: '31%' }}
+            style={{ width: '26%' }}
           >
             {prevNode ? (
               <>
                 <div
                   className="absolute flex items-center justify-center"
-                  style={{ top: '31%', transform: 'translateY(-50%)' }}
+                  style={{ top: '25%', transform: 'translateY(-50%)' }}
                 >
                   <StationPill
                     node={prevNode}
@@ -276,10 +361,11 @@ export function S2OverheadLcdPims({
                   />
                 </div>
                 <div
-                  className="absolute w-full px-[0.8cqw] text-center font-medium leading-[1.08]"
+                  className="absolute w-full px-[0.6cqw] text-center font-medium leading-[1.08]"
                   style={{
-                    top: '57%',
-                    fontSize: prevNode.displayName.length > 16 ? '10.6cqh' : '12.5cqh',
+                    top: '51%',
+                    fontSize:
+                      prevNode.displayName.length > 16 ? '11.5cqh' : '13.5cqh',
                     color: 'rgba(17,24,39,0.42)',
                   }}
                 >
@@ -289,29 +375,29 @@ export function S2OverheadLcdPims({
             ) : null}
           </div>
 
-          {/* Active / next station */}
+          {/* Active / next station (exact dead center 50%; always visible between both overlays) */}
           <div
             className="relative flex flex-col items-center"
-            style={{ width: '36%' }}
+            style={{ width: '48%' }}
           >
             {activeNode ? (
               <>
                 <div
                   className="absolute flex items-center justify-center"
-                  style={{ top: '31%', transform: 'translateY(-50%)' }}
+                  style={{ top: '25%', transform: 'translateY(-50%)' }}
                 >
                   <StationPill
                     node={activeNode}
                     lineId={snapshot.lineId}
                     variant="active"
-                    subtleCue={showSubtleArrivalCue}
                   />
                 </div>
                 <div
-                  className="absolute w-full px-[0.8cqw] text-center font-bold leading-[1.06]"
+                  className="absolute w-full px-[0.6cqw] text-center font-bold leading-[1.06]"
                   style={{
-                    top: '56%',
-                    fontSize: activeNode.displayName.length > 16 ? '14cqh' : '17cqh',
+                    top: '50%',
+                    fontSize:
+                      activeNode.displayName.length > 16 ? '16cqh' : '19.5cqh',
                     color: '#0f172a',
                     letterSpacing: '-0.015em',
                   }}
@@ -322,16 +408,16 @@ export function S2OverheadLcdPims({
             ) : null}
           </div>
 
-          {/* Upcoming station */}
+          {/* Upcoming station (center 87%; cleanly covered by right Please Hold On overlay) */}
           <div
             className="relative flex flex-col items-center"
-            style={{ width: '33%' }}
+            style={{ width: '26%' }}
           >
             {nextNode ? (
               <>
                 <div
                   className="absolute flex items-center justify-center"
-                  style={{ top: '31%', transform: 'translateY(-50%)' }}
+                  style={{ top: '25%', transform: 'translateY(-50%)' }}
                 >
                   <StationPill
                     node={nextNode}
@@ -340,10 +426,11 @@ export function S2OverheadLcdPims({
                   />
                 </div>
                 <div
-                  className="absolute w-full px-[0.8cqw] text-center font-medium leading-[1.08]"
+                  className="absolute w-full px-[0.6cqw] text-center font-medium leading-[1.08]"
                   style={{
-                    top: '57%',
-                    fontSize: nextNode.displayName.length > 16 ? '11.2cqh' : '13.5cqh',
+                    top: '51%',
+                    fontSize:
+                      nextNode.displayName.length > 16 ? '12cqh' : '14.5cqh',
                     color: '#1e293b',
                   }}
                 >
@@ -354,6 +441,79 @@ export function S2OverheadLcdPims({
           </div>
         </div>
       </div>
+
+      {/* Left full-height teal EXIT overlay (23% of 4.8:1 = ~1.10:1; 9DIyS097BnQ) */}
+      {showExitPanel ? (
+        <div
+          className="pointer-events-none absolute inset-y-0 left-0 z-20 flex flex-col items-center justify-center text-white"
+          style={{
+            width: '23%',
+            padding: '10cqh 0 12cqh',
+            // Official Sound Transit Wave Green / Wave Teal (#008281, PMS 3298 C)
+            backgroundColor: PIMS_EXIT_HEX,
+            gap: '10cqh',
+          }}
+          aria-label={
+            snapshot.doorSide === 'both'
+              ? 'Exit both sides'
+              : `Exit ${snapshot.doorSide}`
+          }
+        >
+          <span
+            className="font-extrabold uppercase leading-none"
+            style={{
+              fontSize: '31cqh',
+              letterSpacing: '-0.03em',
+              transform: 'scaleX(0.84)',
+            }}
+          >
+            EXIT
+          </span>
+          <div
+            className="flex items-center justify-center"
+            style={{ gap: '0.8cqw' }}
+          >
+            {(snapshot.doorSide === 'left' || snapshot.doorSide === 'both') && (
+              <ExitArrowIcon
+                direction="left"
+                width={snapshot.doorSide === 'both' ? '26cqh' : '38cqh'}
+                height={snapshot.doorSide === 'both' ? '19cqh' : '28cqh'}
+              />
+            )}
+            {(snapshot.doorSide === 'right' || snapshot.doorSide === 'both') && (
+              <ExitArrowIcon
+                direction="right"
+                width={snapshot.doorSide === 'both' ? '26cqh' : '38cqh'}
+                height={snapshot.doorSide === 'both' ? '19cqh' : '28cqh'}
+              />
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Right full-height Please Hold On overlay (23% of 4.8:1 = ~1.10:1; 9DIyS097BnQ @ 0:31) */}
+      {showHoldOnCard ? (
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 z-20 flex flex-col items-center justify-between text-[#333333]"
+          style={{
+            width: '23%',
+            padding: '0 0 10cqh',
+            // UNVERIFIED: linearized white-balance match from 9DIyS097BnQ @ 0:31 (#fff092/#ffec9c; appears pale lime under blue cabin LEDs)
+            backgroundColor: '#faea91',
+          }}
+        >
+          <HoldOnStrapIcon />
+          <span
+            className="text-center italic font-medium leading-none whitespace-nowrap"
+            style={{
+              fontSize: '14cqh',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            Please Hold On
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

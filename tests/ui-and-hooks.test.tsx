@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ScreenBezel } from '@/components/ScreenBezel';
 import { useLiveTrain } from '@/hooks/useLiveTrain';
-import { useSimulatedTrain } from '@/hooks/useSimulatedTrain';
+import { SIM_TRAINS, useSimulatedTrain } from '@/hooks/useSimulatedTrain';
 
 beforeAll(() => {
   if (typeof globalThis.ResizeObserver === 'undefined') {
@@ -97,6 +97,72 @@ describe('useSimulatedTrain', () => {
       vi.advanceTimersByTime(4_000);
     });
     expect(result.current.snapshot.phase).toBe('INCOMING_AT');
+  });
+
+  it('cycles doorState automatically during STOPPED_AT, reverses direction at terminus, and applies delay & alerts', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSimulatedTrain(true));
+
+    // Step to STOPPED_AT (IN_TRANSIT_TO -> INCOMING_AT -> STOPPED_AT)
+    act(() => {
+      result.current.stepPhase();
+      result.current.stepPhase();
+    });
+    expect(result.current.snapshot.phase).toBe('STOPPED_AT');
+    expect(result.current.snapshot.doorState).toBe('opening');
+    expect(result.current.snapshot.doorsOpen).toBe(true);
+    expect(result.current.snapshot.etas[0].stopId).toBe(result.current.snapshot.currentStopId);
+    expect(result.current.snapshot.etas[0].etaMinutes).toBe(0);
+
+    // Advance 2s into 6s STOPPED_AT -> ratio 0.33 -> 'open'
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+    expect(result.current.snapshot.doorState).toBe('open');
+
+    // Advance another 3s -> ratio 0.83 -> 'closing'
+    act(() => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(result.current.snapshot.doorState).toBe('closing');
+    expect(result.current.snapshot.doorsOpen).toBe(false);
+
+    // Delay shifts upcoming stops while STOPPED_AT current stop remains 0
+    act(() => {
+      result.current.setDelayOffsetMinutes(5);
+    });
+    expect(result.current.snapshot.etas[0].etaMinutes).toBe(0);
+    expect(result.current.snapshot.etas[1].etaMinutes).toBeGreaterThanOrEqual(8);
+
+    // Scrub to terminus and step phase -> reverses direction
+    const initialDir = result.current.snapshot.direction;
+    act(() => {
+      result.current.scrubToStopIndex(result.current.totalStops - 1);
+      result.current.setPhaseOverride('auto');
+      result.current.stepPhase();
+    });
+    expect(result.current.snapshot.direction).not.toBe(initialDir);
+    expect(result.current.snapshot.phase).toBe('IN_TRANSIT_TO');
+
+    // Alert injection: default text then custom text
+    act(() => {
+      result.current.setAlertEnabled(true);
+      result.current.setAlertSeverity('emergency');
+    });
+    expect(result.current.snapshot.alerts).toHaveLength(1);
+    expect(result.current.snapshot.alerts[0].header).toMatch(/Emergency on 1 Line/i);
+
+    act(() => {
+      result.current.setAlertText('Custom alert copy');
+    });
+    expect(result.current.snapshot.alerts[0].description).toBe('Custom alert copy');
+
+    // All SIM_TRAINS seeds should have valid IDs and line references
+    expect(SIM_TRAINS.length).toBeGreaterThanOrEqual(6);
+    for (const seed of SIM_TRAINS) {
+      expect(['1', '2']).toContain(seed.lineId);
+      expect(seed.startIndex).toBeGreaterThanOrEqual(0);
+    }
   });
 });
 
@@ -198,6 +264,114 @@ describe('useLiveTrain', () => {
 
     expect(result.current.activeSnapshot?.id).toBe('462.857179');
     expect(result.current.suggestedSeries).toBe('series1');
+    expect(result.current.error).toBeNull();
+  });
+
+  it('computes client-side GPS speed across polls, falls back when detail 404s, and handles network errors', async () => {
+    vi.useFakeTimers();
+    let poll = 0;
+    const makeTrain = (lat: number, ts: string) => ({
+      id: 'live-speed-1',
+      vehicleId: '250',
+      carNumber: '250',
+      lineId: '1' as const,
+      routeId: '100479',
+      direction: 'NB' as const,
+      headsign: 'Lynnwood City Center',
+      originStopId: 'S07',
+      terminusStopId: 'N23',
+      phase: 'IN_TRANSIT_TO' as const,
+      currentStopId: 'C03',
+      nextStopId: 'N03',
+      currentStopIndex: 16,
+      totalStops: 27,
+      progressToNextStop: 0.4,
+      doorSide: 'left' as const,
+      doorsOpen: false,
+      lat,
+      lon: -122.33,
+      etas: [],
+      alerts: [],
+      transfers: [],
+      isSimulated: false,
+      timestamp: ts,
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.startsWith('/api/trains')) {
+          poll += 1;
+          const train =
+            poll === 1
+              ? makeTrain(47.61, '2026-12-28T20:00:00.000Z')
+              : makeTrain(47.6118, '2026-12-28T20:00:15.000Z');
+          return Response.json({
+            trains: [train],
+            mode: 'live',
+            updatedAt: train.timestamp,
+          });
+        }
+        // Detail returns 404 -> hook must keep falling back to list item
+        return new Response('not found', { status: 404 });
+      }),
+    );
+
+    const { result } = renderHook(() =>
+      useLiveTrain({ enabled: true, lineId: '1', selectedTrainId: null }),
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.activeSnapshot?.id).toBe('live-speed-1');
+    expect(result.current.activeSnapshot?.speedMph).toBeUndefined();
+
+    // Next 12s poll receives moved coordinates 15s later -> ~30 mph GPS estimate
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(result.current.activeSnapshot?.speedMph).toBe(30);
+    expect(result.current.activeSnapshot?.speedSource).toBe('estimated');
+
+    // Network failure sets error with null statusCode
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new Error('Network down')),
+    );
+    await act(async () => {
+      result.current.refetch();
+      await Promise.resolve();
+    });
+    expect(result.current.error).toBe('Network down');
+    expect(result.current.statusCode).toBeNull();
+  });
+
+  it('handles empty live train list cleanly', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json({
+          trains: [],
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:00.000Z',
+        }),
+      ),
+    );
+
+    const { result } = renderHook(() =>
+      useLiveTrain({ enabled: true, lineId: '2', selectedTrainId: null }),
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+
+    expect(result.current.trains).toEqual([]);
+    expect(result.current.activeSnapshot).toBeNull();
+    expect(result.current.suggestedSeries).toBeNull();
     expect(result.current.error).toBeNull();
   });
 });

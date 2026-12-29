@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import routesJson from '@/data/generated/routes.json';
 import stopsJson from '@/data/generated/stops.json';
+import gtfsLookupJson from '@/data/generated/gtfsLookup.json';
 import stationMetaJson from '@/data/stationMeta.json';
 import {
   GLYPH_HEIGHT,
@@ -101,6 +102,51 @@ describe('generated GTFS route & stop data integrity', () => {
 
       // NB and SB should contain the exact same set of stops
       expect(new Set(route.stopIds.NB)).toEqual(new Set(route.stopIds.SB));
+    }
+  });
+
+  it('keeps stationMeta codes strictly 2-digit and aligned with stops.json shared lines', () => {
+    const validDoorSides = new Set(['left', 'right', 'both', 'none']);
+    const metaKeys = Object.keys(stationMeta);
+    expect(metaKeys.sort()).toEqual(stops.map((s) => s.id).sort());
+
+    for (const stop of stops) {
+      const meta = stationMeta[stop.id];
+      expect(validDoorSides.has(meta.doorSide.NB), `${stop.id} NB doorSide`).toBe(true);
+      expect(validDoorSides.has(meta.doorSide.SB), `${stop.id} SB doorSide`).toBe(true);
+      expect(meta.shortDisplayName.trim().length, `${stop.id} shortDisplayName`).toBeGreaterThan(0);
+
+      if (meta.stationCode !== undefined) {
+        expect(meta.stationCode, `${stop.id} stationCode must be 2 digits`).toMatch(/^\d{2}$/);
+      }
+
+      if (stop.lineIds.length > 1) {
+        expect(new Set(meta.sharedLines), `${stop.id} sharedLines`).toEqual(
+          new Set(stop.lineIds),
+        );
+      }
+    }
+  });
+
+  it('maps every childStopToParent alias to a valid parent stop and maps directions 0/1', () => {
+    const lookup = gtfsLookupJson as {
+      childStopToParent: Record<string, string>;
+      routeDirectionMap: Record<LineId, Record<'0' | '1', string>>;
+    };
+
+    const entries = Object.entries(lookup.childStopToParent);
+    expect(entries.length).toBeGreaterThan(100);
+    for (const [child, parent] of entries) {
+      expect(child.length).toBeGreaterThan(0);
+      expect(stopsById.has(parent), `alias ${child} -> missing parent ${parent}`).toBe(true);
+    }
+
+    for (const lineId of ['1', '2'] as const) {
+      expect(['NB', 'SB']).toContain(lookup.routeDirectionMap[lineId]['0']);
+      expect(['NB', 'SB']).toContain(lookup.routeDirectionMap[lineId]['1']);
+      expect(lookup.routeDirectionMap[lineId]['0']).not.toBe(
+        lookup.routeDirectionMap[lineId]['1'],
+      );
     }
   });
 });

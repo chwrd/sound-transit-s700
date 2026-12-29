@@ -3,6 +3,7 @@ import gtfsLookupJson from '@/data/generated/gtfsLookup.json';
 import routesJson from '@/data/generated/routes.json';
 import stopsJson from '@/data/generated/stops.json';
 import stationMetaJson from '@/data/stationMeta.json';
+import { SpeedTracker } from '@/lib/speed';
 import type {
   DirectionId,
   DoorSide,
@@ -43,6 +44,8 @@ const routeIdToLineId = new Map<string, LineId>([
   [stripAgencyPrefix(routesByLine['2'].routeId).toUpperCase(), '2'],
 ]);
 
+const serverSpeedTracker = new SpeedTracker();
+
 export function parseLineParam(value: string | null): LineId | undefined {
   if (value === '1' || value === '2') {
     return value;
@@ -76,6 +79,18 @@ function asString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim().length > 0
     ? value.trim()
     : undefined;
+}
+
+/**
+ * Reads an own property only, avoiding `protobufjs` prototype defaults (such as
+ * `0` for unset optional `speed` or `delay` fields).
+ */
+function getOwn<T extends object, K extends keyof T>(
+  obj: T | null | undefined,
+  key: K,
+): T[K] | undefined {
+  if (!obj || typeof obj !== 'object') return undefined;
+  return Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined;
 }
 
 function toFiniteNumber(value: unknown): number | undefined {
@@ -251,10 +266,10 @@ function resolveStopTimeUpdateMs(
   delaySeconds?: number;
   hasExplicitDelay: boolean;
 } {
-  const arrivalTimeMs = epochSecondsToMs(stu.arrival?.time);
-  const departureTimeMs = epochSecondsToMs(stu.departure?.time);
-  const arrivalDelay = toFiniteNumber(stu.arrival?.delay);
-  const departureDelay = toFiniteNumber(stu.departure?.delay);
+  const arrivalTimeMs = epochSecondsToMs(getOwn(stu.arrival, 'time'));
+  const departureTimeMs = epochSecondsToMs(getOwn(stu.departure, 'time'));
+  const arrivalDelay = toFiniteNumber(getOwn(stu.arrival, 'delay'));
+  const departureDelay = toFiniteNumber(getOwn(stu.departure, 'delay'));
   const delaySeconds = arrivalDelay ?? departureDelay;
   const hasExplicitDelay = arrivalDelay !== undefined || departureDelay !== undefined;
   const eventMs = arrivalTimeMs ?? departureTimeMs;
@@ -285,7 +300,10 @@ function extractOrderedStopTimes(
       continue;
     }
 
-    const parentStopId = normalizeStopId(stu.stopId);
+    const rawStopId =
+      asString(stu.stopId) ??
+      asString(stu.stopTimeProperties?.assignedStopId);
+    const parentStopId = normalizeStopId(rawStopId);
     if (!parentStopId || !stopsById.has(parentStopId)) continue;
 
     const { eventMs, delaySeconds, hasExplicitDelay } = resolveStopTimeUpdateMs(stu);
@@ -317,8 +335,9 @@ function buildUpcomingStopsFromTripUpdate(
   phase: VehiclePhase,
   nowMs: number,
 ): EtaEntry[] {
-  const tripDelay = toFiniteNumber(tripUpdate.delay);
-  const tripHasLiveTimestamp = epochSecondsToMs(tripUpdate.timestamp) !== undefined;
+  const tripDelay = toFiniteNumber(getOwn(tripUpdate, 'delay'));
+  const tripHasLiveTimestamp =
+    epochSecondsToMs(getOwn(tripUpdate, 'timestamp')) !== undefined;
   const hasTripLiveSignal = tripDelay !== undefined || tripHasLiveTimestamp;
 
   const currentSeqStop = stopTimes.find((st) => st.parentStopId === orderedRouteStopIds[startIdx]);
@@ -620,6 +639,7 @@ export function normalizeGtfsRtFeeds(
   alerts: ServiceAlert[],
   nowMs: number,
   lineFilter?: LineId,
+  speedTracker?: SpeedTracker,
 ): TrainSnapshot[] {
   const tuByTripId = new Map<string, transit_realtime.ITripUpdate>();
   const tuByVehicleId = new Map<string, transit_realtime.ITripUpdate>();
@@ -763,13 +783,25 @@ export function normalizeGtfsRtFeeds(
       progressToNextStop = clamp(1 - msAway / 180_000, 0.05, 0.85);
     }
 
-    const lat = toFiniteNumber(vp.position?.latitude);
-    const lon = toFiniteNumber(vp.position?.longitude);
-    const speedMps = toFiniteNumber(vp.position?.speed);
-    const speedMph =
+    const lat = toFiniteNumber(getOwn(vp.position, 'latitude'));
+    const lon = toFiniteNumber(getOwn(vp.position, 'longitude'));
+    const speedMps = toFiniteNumber(getOwn(vp.position, 'speed'));
+    const reportedSpeedMph =
       speedMps !== undefined ? Math.round(speedMps * 2.23694) : undefined;
 
-    const entityTimestampMs = epochSecondsToMs(vp.timestamp) ?? nowMs;
+    const entityTimestampMs = epochSecondsToMs(getOwn(vp, 'timestamp')) ?? nowMs;
+    const speedEstimate = speedTracker
+      ? speedTracker.update(id, {
+          lat,
+          lon,
+          timestampMs: entityTimestampMs,
+          phase,
+          reportedSpeedMph,
+          nowMs,
+        })
+      : reportedSpeedMph !== undefined
+        ? { speedMph: reportedSpeedMph, speedSource: 'reported' as const }
+        : {};
     const trainAlerts = filterAlertsForTrain(alerts, lineId, orderedStopIds);
     const transfers =
       targetMeta?.transfers ?? metaByStopId[currentStopId]?.transfers ?? [];
@@ -802,7 +834,8 @@ export function normalizeGtfsRtFeeds(
       upcomingStops,
       alerts: trainAlerts,
       transfers,
-      speedMph,
+      speedMph: speedEstimate.speedMph,
+      speedSource: speedEstimate.speedSource,
       lat,
       lon,
       consistCars: identity.cars.length > 0 ? identity.cars.length : undefined,
@@ -847,6 +880,7 @@ export async function fetchLiveTrains(
     alerts,
     nowMs,
     lineFilter,
+    serverSpeedTracker,
   );
 }
 

@@ -9,22 +9,25 @@ Built with Next.js 16 (App Router, Turbopack, Cache Components, Partial Prefetch
 Switch between fleet families and display suites in the toolbar (or click any bezel to open an expandable lightbox view; press `Esc` to close):
 
 ### Series 2 — Siemens S700 (`PIMS` / `Classic`)
-- **Overhead LCD (`36:9`):** `PIMS` (jelly-bean 3-stop) or `Classic` (4-stop)
-- **Interior Side-Wall LED (`96:14`)** and **Side Exterior LED (`128:16`)**
-- **Front Exterior LED (`144:24`)** with leading (amber) / trailing (red) cab marker bars
-- **Run # LED (`24:12`, 3-digit)** and **Door Jamb LEDs (`4:3`, blue closed / flashing green opening / green open / flashing red closing)**
+- **Overhead LCD (`24:5` ≈ `4.8:1`):** `PIMS` (jelly-bean 3-stop with symmetric `26% | 48% | 26%` strip, fixed `23%` left teal `EXIT ←/→` overlay, and cycling `23%` right yellow `Please Hold On` overlay) or `Classic` (4-stop)
+- **Interior Side-Wall LED (`96:11`)** and **Side Exterior LED (`96:14`)**
+- **Front Exterior LED (`73:10`)** with leading (amber) / trailing (red) cab marker bars (`112×16` matrix + outer marker bars)
+- **Run # LED (`21:11`, 3-digit)** and **Door Jamb LEDs (`4:3`, blue closed / `~2.0 Hz` hard-blinking green opening / green open / `~2.0 Hz` hard-blinking red closing)**
 
 ### Series 1 — Kinkisharyo (`Original` / `E-Suite`)
-- **Original:** Monochrome amber Front (`128:16`), 2-digit Run # (`18:12`), Side (`128:16`), and Interior (`112:14`) LEDs (no overhead LCD or door LED bars)
-- **E-Suite (refurbished):** 4-stop Overhead LCD (`36:9`, with exit-side gray panel), title-case Interior LED (`128:16`), RGB-bullet Side (`128:16`) and Front (`144:20`) LEDs, 3-digit Run # (`24:12`), and 3-bar Door LEDs (`4:3`, blue closed / flashing blue opening / green open / flashing red closing — closing color unverified)
+- **Original:** Monochrome amber Front (`104:14`), 2-digit Run # (`16:11`), Side (`96:14`), and Interior (`112:14`) LEDs (no overhead LCD or door LED bars)
+- **E-Suite (refurbished):** 4-stop Overhead LCD (`36:9`, with exit-side gray panel), title-case Interior LED (`112:16`), RGB-bullet Side (`104:16`) and Front (`112:16`) LEDs, 3-digit Run # (`23:11`), and 3-bar Door LEDs (`4:3`, blue closed / `1.0 Hz` hard-blinking blue opening / green open / `1.0 Hz` hard-blinking red closing — closing color unverified)
 
 ### Platform PIMS (optional toggle)
-- **Station Platform PIMS (`32:9`):** Overhead arrival board with configurable alert severity (`info`, `warning`, `emergency`) and custom alert text in Sim mode.
+- **Station Platform PIMS (`32:9`):** Overhead arrival board rendered in its own `#platform-pims` band below the `h-dvh` onboard stage (so toggling it never resizes onboard displays), with configurable alert severity (`info`, `warning`, `emergency`) and custom alert text in Sim mode.
+
+### GTFS Data & Telemetry Inspector (scroll down)
+- Below the display stage, scroll down (or click the slim bottom **`GTFS Data ↓`** bar) to inspect static GTFS tables (`40_gtfs.zip`, `39` stations, `193` child stop aliases), active train telemetry (including **GPS-delta estimated mph** when Sound Transit omits `position.speed`), upcoming `trip_updates.pb` stops/delays, filtered `alerts_pb.json` alerts, active live fleet rows, and copyable raw JSON.
 
 ## Modes
 
-- **Sim Mode (default):** Runs locally with seeded Link 1 Line (`034`, `005`, `054`) and 2 Line (`036`, `053`, `065`) trains and no API key required. Stops automatically cycle doors through `opening → open → closing → closed`. The collapsible **Debug** drawer exposes playback/speed, stop scrub, direction toggle, phase override, delay offset, Run #, cab markers (S700 only), LED bloom, door state/side (when equipped), and platform alerts.
-- **Live Mode:** Polls server-side API routes every 12 seconds for keyless Sound Transit GTFS-RT protobuf telemetry (`vehicle_positions.pb` and `trip_updates.pb`) and service alerts (`alerts_pb.json`), auto-selecting Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle/car IDs when inferable.
+- **Sim Mode (default):** Runs locally with seeded Link 1 Line (`034`, `005`, `054`) and 2 Line (`036`, `053`, `065`) trains and no API key required. Stops automatically cycle doors through `opening → open → closing → closed`. The overlay **Debug** drawer (right edge, never shrinks displays) exposes playback/speed, stop scrub, direction toggle, phase override, delay offset, Run #, cab markers (S700 only), LED bloom, door state/side (when equipped), and platform alerts.
+- **Live Mode:** Polls server-side API routes every 12 seconds for keyless Sound Transit GTFS-RT protobuf telemetry (`vehicle_positions.pb` and `trip_updates.pb`) and service alerts (`alerts_pb.json`), estimates live speed (`~mph`) from consecutive GPS coordinates (since Sound Transit omits `position.speed`), and auto-selects Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle/car IDs when inferable.
 
 ## Getting Started
 
@@ -81,8 +84,10 @@ src/
     layout.tsx                      # Root layout, Geist fonts, metadata
     page.tsx                        # Toolbar, fleet-strict display grids, Sim/Live wiring
   components/
-    DebugDrawer.tsx                 # Collapsible fleet-scoped Debug sidebar
-    ScreenBezel.tsx                 # Aspect-locked bezel with lightbox modal
+    DebugDrawer.tsx                 # Overlay fleet-scoped Debug sidebar (Sim mode)
+    GtfsDataPanel.tsx               # Scroll-down GTFS & live telemetry inspector
+    gtfs/                           # Split inspector cards, timeline, alerts & explorer tabs
+    ScreenBezel.tsx                 # Aspect-locked bezel (padding-subtracted) + lightbox modal
     screens/
       platform/PlatformPimsBoard.tsx
       series-1/                     # Original & E-Suite LED/LCD/door screens
@@ -94,14 +99,29 @@ src/
     generated/stops.json            # Ordered station coordinates and sequences
     stationMeta.json                # Short names, codes, door sides, airport & transfer metadata
   hooks/
-    useLiveTrain.ts                 # Live polling hook + vehicle-series inference
+    useLiveTrain.ts                 # Live polling hook, GPS speed tracker & fleet inference
     useSimulatedTrain.ts            # Local simulation engine and hardware overrides
   lib/
     gtfsRt.ts                       # GTFS-RT protobuf & alerts fetching/normalization
+    speed.ts                        # Pure Haversine GPS speed estimator & SpeedTracker
     types.ts                        # Shared TypeScript types & vehicle-series helper
 ```
+
+## Color Palette
+
+Core line and UI colors follow Sound Transit's published brand/GTFS palette, while un-published backlit LCD overlay colors are linearized white-balance estimates from video frames:
+
+| Element | Hex | Source |
+|---|---|---|
+| **1 Line (`Line Green`)** | `#28813f` *(icon alt `#3dae2b` / PMS 361 C)* | Official Sound Transit / GTFS `routes.txt` |
+| **2 Line (`Line Blue`)** | `#007cad` *(icon alt `#00a0df` / PMS 299 C)* | Official Sound Transit / GTFS `routes.txt` |
+| **Service Alert Yellow (`Hi-Lite Yellow`)** | `#ffb819` *(PMS 1235 C)* | Official Sound Transit |
+| **Amber LED Primary (`Line Yellow`)** | `#f5a623` | Official Sound Transit |
+| **Dark Charcoal / Neutral Base** | `#333333` / `#f5f5f5` | Official Sound Transit |
+| **S700 PIMS `EXIT` Overlay (`Wave Green / Teal`)** | `#008281` *(PMS 3298 C)* | Official Sound Transit |
+| **S700 PIMS Header / `Please Hold On`** | `#1f2833` / `#faea91` | Video-calibrated estimates *(unverified vs. vendor stylesheet)* |
 
 ## Notes
 
 - Generated route data covers **39 total stops** across the **1 Line** (27 stops: Federal Way Downtown – Lynnwood City Center) and **2 Line** (26 stops: Downtown Redmond – Lynnwood City Center), including **14 shared spine stops** (with Pinehurst infill at NE 130th St).
-- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, API routes, hooks, and `ScreenBezel`.
+- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `87` tests).

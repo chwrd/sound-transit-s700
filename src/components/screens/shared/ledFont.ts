@@ -102,8 +102,7 @@ export const GLYPH_HEIGHT = 7;
 export const LED_LIT_MASK = 0x01000000;
 
 /**
- * Sound Transit line colors matching src/data/generated/routes.json.
- * UNVERIFIED: approximate sampled hex color
+ * Official Sound Transit Line Green / Line Blue matching soundtransit.org & src/data/generated/routes.json.
  */
 export const LINE_COLORS: Readonly<Record<LineId, { bg: string; fg: string }>> = {
   '1': { bg: '#28813f', fg: '#ffffff' },

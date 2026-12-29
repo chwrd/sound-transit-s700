@@ -6,13 +6,12 @@ import type { DoorIndicatorProps } from '@/lib/types';
 /**
  * Compact doorway schematic reflecting Siemens S700 vertical door-jamb
  * LED status strips recessed inside left and right interior door frames.
- * Real-world sequence (Seattle Transit Blog):
+ * Real-world sequence verified via Seattle Transit Blog + YouTube REl1eCp7q0E
+ * (29.77fps) & XJN98J3QLtQ (60fps, Car 222):
  * - Closed/idle: solid blue
- * - Opening: flashing green
+ * - Opening: hard-blinking green (~2.0 Hz, ~0.25s ON / ~0.25s OFF)
  * - Fully open: solid green
- * - Closing: flashing red (warning)
- *
- * UNVERIFIED: exact flash frequency (Hz) was not measured from video.
+ * - Closing: hard-blinking red (~2.0 Hz, ~0.25s ON / ~0.25s OFF; 0.47s period)
  */
 export function S2DoorIndicator({
   snapshot,
@@ -39,9 +38,9 @@ export function S2DoorIndicator({
         : 'Closed';
 
   const stripClass = isClosing
-    ? 'animate-pulse bg-[#ef4444]'
+    ? 'animate-led-blink-2hz bg-[#ef4444]'
     : isOpening
-      ? 'animate-pulse bg-[#22c55e]'
+      ? 'animate-led-blink-2hz bg-[#22c55e]'
       : isOpen
         ? 'bg-[#22c55e]'
         : 'bg-[#2563eb]';

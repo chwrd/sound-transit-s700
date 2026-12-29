@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DebugDrawer } from '@/components/DebugDrawer';
+import { GtfsDataPanel } from '@/components/GtfsDataPanel';
 import { ScreenBezel } from '@/components/ScreenBezel';
 import { PlatformPimsBoard } from '@/components/screens/platform/PlatformPimsBoard';
 import {
@@ -131,8 +132,21 @@ export default function HomePage() {
   const platformAlertOverride =
     mode === 'sim' && sim.alertEnabled ? sim.alertSeverity : null;
 
+  const scrollToGtfs = () => {
+    document.getElementById('gtfs-data')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const activeCurrentMeta = STATION_META[activeSnapshot.currentStopId];
+  const activeCurrentStop = STOPS_BY_ID[activeSnapshot.currentStopId];
+
   return (
-    <div className="flex h-dvh w-dvw flex-col overflow-hidden bg-[#080b10] text-slate-100">
+    <div className="min-h-dvh w-full bg-[#080b10] text-slate-100">
+      {/* Above-the-fold full-bleed display studio stage */}
+      <div className="flex h-dvh w-full flex-col overflow-hidden">
       {/* 48px Top Toolbar */}
       <header className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#0b0f16]/95 px-3 shadow-[0_1px_0_rgba(255,255,255,0.03),0_8px_24px_-6px_rgba(0,0,0,0.55)] backdrop-blur-md">
         {/* Left: Branding + Line + Train */}
@@ -321,7 +335,17 @@ export default function HomePage() {
           {/* Optional Platform PIMS toggle chip */}
           <button
             type="button"
-            onClick={sim.togglePlatform}
+            onClick={() => {
+              const willShow = !showPlatform;
+              sim.togglePlatform();
+              if (willShow) {
+                window.requestAnimationFrame(() => {
+                  document
+                    .getElementById('platform-pims')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+              }
+            }}
             aria-pressed={showPlatform}
             className={`flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
               showPlatform
@@ -429,8 +453,8 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Main Body */}
-      <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+      {/* Main Body (relative so DebugDrawer overlays without resizing displays) */}
+      <div className="relative flex flex-1 min-h-0 min-w-0 overflow-hidden">
         <main
           className="studio-canvas relative flex flex-1 min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-3.5"
           style={{
@@ -482,7 +506,7 @@ export default function HomePage() {
                     subtitle={
                       trainView.variant === 'pims' ? 'Jelly Beans · 3-stop' : '4-stop'
                     }
-                    aspectRatio="36 / 9"
+                    aspectRatio="24 / 5"
                   >
                     {trainView.variant === 'pims' ? (
                       <S2OverheadLcdPims
@@ -506,7 +530,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="Interior Side-Wall LED"
                       subtitle="Center Section"
-                      aspectRatio="96 / 14"
+                      aspectRatio="96 / 11"
                     >
                       <S2InteriorSideLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -515,7 +539,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="Side Exterior LED"
                       subtitle="Window Pocket"
-                      aspectRatio="128 / 16"
+                      aspectRatio="96 / 14"
                     >
                       <S2SideLedSign snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -532,7 +556,7 @@ export default function HomePage() {
                           ? 'Trailing · Red Markers'
                           : 'Leading · Amber Markers'
                       }
-                      aspectRatio="144 / 24"
+                      aspectRatio="73 / 10"
                     >
                       <S2FrontLedSign snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -541,7 +565,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="Run #"
                       subtitle="3-digit"
-                      aspectRatio="24 / 12"
+                      aspectRatio="21 / 11"
                     >
                       <S2RunNumberLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -573,7 +597,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="S1 Original Front LED"
                       subtitle="Amber Monochrome"
-                      aspectRatio="128 / 16"
+                      aspectRatio="104 / 14"
                     >
                       <S1OrigFrontLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -582,7 +606,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="Run #"
                       subtitle="2-digit"
-                      aspectRatio="18 / 12"
+                      aspectRatio="16 / 11"
                     >
                       <S1OrigRunNumberLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -593,7 +617,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="S1 Original Side LED"
                       subtitle="Exterior Window"
-                      aspectRatio="128 / 16"
+                      aspectRatio="96 / 14"
                     >
                       <S1OrigSideLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -638,7 +662,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="E-Suite Interior LED"
                       subtitle="Title-case"
-                      aspectRatio="128 / 16"
+                      aspectRatio="112 / 16"
                     >
                       <S1ESuiteInteriorLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -647,7 +671,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="E-Suite Side LED"
                       subtitle="RGB Bullet"
-                      aspectRatio="128 / 16"
+                      aspectRatio="104 / 16"
                     >
                       <S1ESuiteSideLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -660,7 +684,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="E-Suite Front LED"
                       subtitle="Circular Bullet"
-                      aspectRatio="144 / 20"
+                      aspectRatio="112 / 16"
                     >
                       <S1ESuiteFrontLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -669,7 +693,7 @@ export default function HomePage() {
                     <ScreenBezel
                       label="Run #"
                       subtitle="3-digit"
-                      aspectRatio="24 / 12"
+                      aspectRatio="23 / 11"
                     >
                       <S1ESuiteRunNumberLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
@@ -690,30 +714,92 @@ export default function HomePage() {
               </div>
             )}
           </div>
-
-          {/* Optional Station Platform PIMS board row */}
-          {showPlatform && (
-            <div className="animate-panel-in h-[26%] max-h-[250px] shrink-0 min-h-0 min-w-0">
-              <ScreenBezel
-                label="Station Platform PIMS"
-                subtitle="Overhead Arrival Board"
-                aspectRatio="32 / 9"
-              >
-                <PlatformPimsBoard
-                  snapshot={activeSnapshot}
-                  lineFilter="all"
-                  alertSeverityOverride={platformAlertOverride}
-                />
-              </ScreenBezel>
-            </div>
-          )}
         </main>
 
-        {/* Right-hand Debug Drawer (Sim mode only) */}
+        {/* Right-hand overlay Debug Drawer (Sim mode only; never resizes displays) */}
         {mode === 'sim' && drawerOpen && (
           <DebugDrawer sim={sim} onClose={() => setDrawerOpen(false)} />
         )}
       </div>
+
+      {/* Slim bottom telemetry bar & scroll cue */}
+      <button
+        type="button"
+        onClick={scrollToGtfs}
+        className="group flex h-7 shrink-0 items-center justify-between border-t border-white/[0.07] bg-[#0a0e15] px-3.5 text-[11px] text-slate-400 transition-colors hover:bg-[#0f1520] hover:text-slate-200"
+      >
+        <span className="flex min-w-0 items-center gap-2 truncate font-mono text-[10px] tracking-wide">
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ backgroundColor: mode === 'live' ? '#34d399' : '#fbbf24' }}
+          />
+          <span className="uppercase text-slate-300">{mode}</span>
+          <span className="text-slate-600">·</span>
+          <span>{activeSnapshot.lineId} Line {activeSnapshot.direction}</span>
+          <span className="hidden text-slate-600 sm:inline">·</span>
+          <span className="hidden truncate text-slate-300 sm:inline">
+            {activeCurrentMeta?.shortDisplayName ?? activeCurrentStop?.name ?? activeSnapshot.currentStopId}
+            {activeCurrentMeta?.stationCode ? ` (${activeCurrentMeta.stationCode})` : ''}
+          </span>
+          <span className="hidden text-slate-600 md:inline">·</span>
+          <span className="hidden text-slate-500 md:inline">
+            {activeSnapshot.phase}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400 transition-colors group-hover:text-sky-300">
+          <span>GTFS Data</span>
+          <svg
+            className="h-3 w-3 transition-transform group-hover:translate-y-0.5"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            aria-hidden="true"
+          >
+            <path d="M4 6.5 8 10.5l4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </button>
+      </div>
+
+      {/* Optional Station Platform PIMS band (outside h-dvh so onboard displays never resize) */}
+      {showPlatform && (
+        <section
+          id="platform-pims"
+          aria-label="Station Platform PIMS"
+          className="animate-panel-in border-t border-white/[0.08] bg-[#080b10] px-3.5 py-4"
+        >
+          <div className="mx-auto h-[260px] w-full max-w-[1440px]">
+            <ScreenBezel
+              label="Station Platform PIMS"
+              subtitle="Overhead Arrival Board"
+              aspectRatio="32 / 9"
+            >
+              <PlatformPimsBoard
+                snapshot={activeSnapshot}
+                lineFilter="all"
+                alertSeverityOverride={platformAlertOverride}
+              />
+            </ScreenBezel>
+          </div>
+        </section>
+      )}
+
+      {/* Scroll-down GTFS Data & Telemetry Inspector */}
+      <GtfsDataPanel
+        snapshot={activeSnapshot}
+        liveTrains={live.trains}
+        mode={mode}
+        lineId={sim.lineId}
+        updatedAt={live.updatedAt}
+        stale={live.stale}
+        loading={live.loading}
+        error={live.error}
+        onSelectLiveTrain={(trainId) => setLiveSelectedTrainId(trainId)}
+        onSwitchToLive={() => setMode('live')}
+        onRefreshLive={live.refetch}
+        onScrollTop={scrollToTop}
+      />
     </div>
   );
 }

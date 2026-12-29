@@ -2,15 +2,13 @@
 
 import React, { useMemo } from 'react';
 import type { S1OverheadLcdProps } from '@/lib/types';
+import { LINE_BULLET_HEX } from '../shared';
 
-// UNVERIFIED: official LCD resolution, exact font family, and line bar tint hex codes not confirmed.
+// UNVERIFIED: official LCD resolution and exact font family not confirmed.
+// Route bar uses official Sound Transit Line Green (#28813f) / Line Blue (#007cad).
 // Behavior verified (Seattle Transit Blog, Nov 25, 2026): the right-hand gray panel updates
 // to show the exit side when the train approaches a station.
 // UNVERIFIED: exact graphic/wording of the populated exit-side arrow inside the gray box.
-const LINE_BAR_COLOR = {
-  '1': '#7bc48f',
-  '2': '#6ec2e6',
-} as const;
 
 interface StripStop {
   id: string;
@@ -109,7 +107,7 @@ export function S1ESuiteOverheadLcd({
     stops,
   ]);
 
-  const barColor = LINE_BAR_COLOR[snapshot.lineId];
+  const barColor = LINE_BULLET_HEX[snapshot.lineId];
 
   return (
     <div

@@ -11,7 +11,8 @@ import {
 } from '../shared';
 
 // UNVERIFIED: exact above-window LED WxH pixel grid and official amber hex not confirmed.
-// Observed displaying "SOUND TRANSIT" in wm-s1-interior-cab-door-5534256558.jpg.
+// Observed displaying "SOUND TRANSIT" in wm-s1-interior-cab-door-5534256558.jpg and
+// continuous scrolling "NEXT STOP ..." in YouTube e8mfhubD9VQ (Car 108A, Jan 2026).
 const COLS = 112;
 const ROWS = 14;
 
@@ -31,7 +32,7 @@ export function S1OrigInteriorLed({
   } else if (snapshot.phase === 'INCOMING_AT') {
     displayText = nextStop ? `ARRIVING: ${nextStop}` : 'SOUND TRANSIT';
   } else if (nextStop) {
-    displayText = `NEXT: ${nextStop}`;
+    displayText = `NEXT STOP: ${nextStop}`;
   }
 
   const normalized = normalizeLedText(displayText).trim();

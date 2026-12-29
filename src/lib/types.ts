@@ -106,6 +106,7 @@ export interface TrainSnapshot {
   alerts: ServiceAlert[];
   transfers: TransferBadge[];
   speedMph?: number;
+  speedSource?: 'reported' | 'estimated';
   lat?: number;
   lon?: number;
   consistCars?: number;

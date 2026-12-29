@@ -30,8 +30,13 @@ function useFittedSize(ratio: number, ref: React.RefObject<HTMLDivElement | null
 
     const compute = () => {
       const rect = el.getBoundingClientRect();
-      const availW = Math.max(0, rect.width);
-      const availH = Math.max(0, rect.height);
+      const cs = window.getComputedStyle(el);
+      const padX =
+        (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const padY =
+        (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const availW = Math.max(0, rect.width - padX);
+      const availH = Math.max(0, rect.height - padY);
       if (availW <= 0 || availH <= 0) return;
 
       let w = availW;

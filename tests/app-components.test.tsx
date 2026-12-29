@@ -1,0 +1,364 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import React from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import HomePage from '@/app/page';
+import { DebugDrawer } from '@/components/DebugDrawer';
+import { GtfsDataPanel } from '@/components/GtfsDataPanel';
+import { useSimulatedTrain } from '@/hooks/useSimulatedTrain';
+import type { TrainSnapshot } from '@/lib/types';
+
+const sampleSnapshot: TrainSnapshot = {
+  id: '455.627546',
+  vehicleId: '287',
+  carNumber: '287',
+  tripId: 'LLR_WEEKDAY_100479_1008',
+  runNumber: '24',
+  lineId: '1',
+  routeId: '100479',
+  direction: 'NB',
+  headsign: 'Lynnwood City Center',
+  originStopId: 'S07',
+  terminusStopId: 'N23',
+  phase: 'IN_TRANSIT_TO',
+  currentStopId: 'C03',
+  nextStopId: 'N03',
+  currentStopIndex: 16,
+  totalStops: 27,
+  progressToNextStop: 0.4,
+  stationCode: '50',
+  sharedLines: ['1', '2'],
+  connectToLine: '2',
+  servesAirport: false,
+  doorSide: 'left',
+  doorsOpen: false,
+  doorState: 'closed',
+  speedMph: 38,
+  speedSource: 'estimated',
+  lat: 47.6114,
+  lon: -122.3375,
+  consistCars: 4,
+  etas: [
+    {
+      stopId: 'N03',
+      stopName: 'Capitol Hill Station',
+      shortDisplayName: 'Capitol Hill',
+      etaMinutes: 0,
+      arrivalTimeIso: '2026-12-28T20:00:00.000Z',
+      isPredicted: true,
+      delaySeconds: 185,
+      doorSide: 'left',
+    },
+    {
+      stopId: 'N05',
+      stopName: 'University of Washington Station',
+      shortDisplayName: 'Univ of Washington',
+      etaMinutes: 4,
+      arrivalTimeIso: '2026-12-28T20:04:00.000Z',
+      isPredicted: false,
+      delaySeconds: -45,
+      doorSide: 'left',
+    },
+  ],
+  alerts: [
+    {
+      id: 'alert-1',
+      severity: 'warning',
+      header: '1 Line signal delay',
+      description: 'Expect 5 minute delays near Westlake.',
+      affectedLines: ['1'],
+      activeFrom: '2026-12-28T19:00:00.000Z',
+      url: 'https://www.soundtransit.org/alerts',
+    },
+  ],
+  transfers: [
+    {
+      id: 'monorail',
+      label: 'Seattle Monorail',
+      mode: 'rail',
+      color: '#1e3a8a',
+    },
+  ],
+  isSimulated: false,
+  timestamp: '2026-12-28T20:00:00.000Z',
+};
+
+beforeEach(() => {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('DebugDrawer view-scoped controls', () => {
+  it('shows S700 cab markers and door LEDs on Series 2, and hides them on S1 Original', () => {
+    const onClose = vi.fn();
+    const { result } = renderHook(() => useSimulatedTrain(false));
+    const { rerender } = render(<DebugDrawer sim={result.current} onClose={onClose} />);
+
+    expect(screen.getByText('S700 · PIMS')).toBeInTheDocument();
+    expect(screen.getByText('(3-digit)')).toBeInTheDocument();
+    expect(screen.getByText('Cab Marker Bars')).toBeInTheDocument();
+    expect(screen.getByText('Door LEDs')).toBeInTheDocument();
+    expect(screen.queryByText('Platform Alerts')).not.toBeInTheDocument();
+
+    // Run number input strips non-digits
+    const runInput = screen.getByLabelText(/Run #/i) as HTMLInputElement;
+    fireEvent.change(runInput, { target: { value: '1a2b3' } });
+    expect(result.current.runNumberOverride).toBe('123');
+
+    // Playback buttons mutate hook state
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(result.current.paused).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Step Phase' }));
+    expect(result.current.snapshot.phase).toBe('INCOMING_AT');
+    fireEvent.click(screen.getByRole('button', { name: '5x' }));
+    expect(result.current.speedMultiplier).toBe(5);
+
+    // Switch to S1 Original and enable Platform alerts
+    act(() => {
+      result.current.setTrainView({ series: 'series1', variant: 'original' });
+      result.current.setShowPlatform(true);
+    });
+    rerender(<DebugDrawer sim={result.current} onClose={onClose} />);
+
+    expect(screen.getByText('S1 · Original')).toBeInTheDocument();
+    expect(screen.getByText('(2-digit)')).toBeInTheDocument();
+    expect(screen.queryByText('Cab Marker Bars')).not.toBeInTheDocument();
+    expect(screen.queryByText('Door LEDs')).not.toBeInTheDocument();
+    expect(screen.getByText('Platform Alerts')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Show Alert Banner'));
+    expect(result.current.alertEnabled).toBe(true);
+    rerender(<DebugDrawer sim={result.current} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Emergency' }));
+    expect(result.current.alertSeverity).toBe('emergency');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(result.current.paused).toBe(false);
+    expect(result.current.speedMultiplier).toBe(1);
+    expect(result.current.alertEnabled).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close debug drawer' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('GtfsDataPanel', () => {
+  it('renders telemetry cards, upcoming stops, alerts, transfers, and interactive tabs', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const onSelectLiveTrain = vi.fn();
+    const onSwitchToLive = vi.fn();
+    const onRefreshLive = vi.fn();
+    const onScrollTop = vi.fn();
+
+    render(
+      <GtfsDataPanel
+        snapshot={sampleSnapshot}
+        liveTrains={[sampleSnapshot]}
+        mode="live"
+        lineId="1"
+        updatedAt="2026-12-28T20:00:00.000Z"
+        stale={false}
+        loading={false}
+        error={null}
+        onSelectLiveTrain={onSelectLiveTrain}
+        onSwitchToLive={onSwitchToLive}
+        onRefreshLive={onRefreshLive}
+        onScrollTop={onScrollTop}
+      />,
+    );
+
+    // Telemetry highlights
+    expect(screen.getByText('Series 2 · 200–399')).toBeInTheDocument();
+    expect(screen.getByText('~38')).toBeInTheDocument();
+    expect(screen.getByText('GPS Est')).toBeInTheDocument();
+    expect(screen.getByText('47.6114, -122.3375')).toBeInTheDocument();
+
+    // Upcoming stops & delays
+    expect(screen.getByText('Due')).toBeInTheDocument();
+    expect(screen.getByText('4 min')).toBeInTheDocument();
+    expect(screen.getByText('+3m 5s')).toBeInTheDocument();
+    expect(screen.getByText('−45s')).toBeInTheDocument();
+
+    // Alerts & transfers
+    expect(screen.getByText('1 Line signal delay')).toBeInTheDocument();
+    expect(screen.getByText('Details ↗')).toHaveAttribute(
+      'href',
+      'https://www.soundtransit.org/alerts',
+    );
+    expect(screen.getByText('Seattle Monorail')).toBeInTheDocument();
+
+    // Action buttons
+    fireEvent.click(screen.getByRole('button', { name: /Refresh Feed/i }));
+    expect(onRefreshLive).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /Back to Displays/i }));
+    expect(onScrollTop).toHaveBeenCalledTimes(1);
+
+    // Stops filter & search
+    fireEvent.click(screen.getByRole('button', { name: /Shared \(/i }));
+    const stopsTable = screen.getByRole('table');
+    expect(within(stopsTable).getByText('Westlake')).toBeInTheDocument();
+    const search = screen.getByPlaceholderText(/Search station/i);
+    fireEvent.change(search, { target: { value: 'zzzz-no-match' } });
+    expect(screen.getByText(/No stations match/i)).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: '' } });
+
+    // Live Fleet tab
+    fireEvent.click(screen.getByRole('tab', { name: /Live Fleet/i }));
+    const fleetBtn = screen.getByRole('button', { name: 'Selected' });
+    fireEvent.click(fleetBtn);
+    expect(onSelectLiveTrain).toHaveBeenCalledWith('455.627546');
+
+    // Stop Aliases tab
+    fireEvent.click(screen.getByRole('tab', { name: /Stop Aliases/i }));
+    const aliasInput = screen.getByPlaceholderText(/Filter child ID/i);
+    fireEvent.change(aliasInput, { target: { value: 'E25-T2' } });
+    expect(screen.getByText('E25-T2')).toBeInTheDocument();
+
+    // Raw JSON tab + Copy JSON
+    fireEvent.click(screen.getByRole('tab', { name: 'Raw JSON' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }));
+    });
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText.mock.calls[0][0]).toContain('"455.627546"');
+    expect(screen.getByRole('button', { name: 'Copied!' })).toBeInTheDocument();
+  });
+
+  it('shows simulated empty fleet prompt and triggers onSwitchToLive', () => {
+    const onSwitchToLive = vi.fn();
+    render(
+      <GtfsDataPanel
+        snapshot={{ ...sampleSnapshot, isSimulated: true, alerts: [], transfers: [] }}
+        liveTrains={[]}
+        mode="sim"
+        lineId="1"
+        updatedAt={null}
+        stale={false}
+        loading={false}
+        error={null}
+        onSelectLiveTrain={vi.fn()}
+        onSwitchToLive={onSwitchToLive}
+        onRefreshLive={vi.fn()}
+        onScrollTop={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/No active alerts affecting this train/i)).toBeInTheDocument();
+    expect(screen.getByText(/No transfer connections listed/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Live Fleet' }));
+    fireEvent.click(screen.getByRole('button', { name: /Enable Live Mode/i }));
+    expect(onSwitchToLive).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('HomePage fleet grids and live mode auto-suggestion', () => {
+  it('renders strictly isolated display inventories for S2, S1 Original, and S1 E-Suite', () => {
+    render(<HomePage />);
+    const main = document.querySelector('main')!;
+
+    // Default: S2 PIMS has 7 bezels (LCD + 2 side/interior + front + run + door) -> actually 6 bezels
+    expect(within(main).getAllByRole('button', { name: /^Expand /i })).toHaveLength(6);
+    expect(within(main).getByRole('button', { name: /S700 Overhead LCD · PIMS/i })).toBeInTheDocument();
+
+    // Switch to S2 Classic
+    fireEvent.click(screen.getByRole('button', { name: /^Classic$/i }));
+    expect(within(main).getByRole('button', { name: /S700 Overhead LCD · Classic/i })).toBeInTheDocument();
+
+    // Switch to S1 Original: strictly 4 LEDs, NO LCD, NO door LEDs
+    fireEvent.click(screen.getByRole('button', { name: /^Series 1$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Original$/i }));
+    expect(within(main).getAllByRole('button', { name: /^Expand /i })).toHaveLength(4);
+    expect(within(main).queryByRole('button', { name: /LCD/i })).not.toBeInTheDocument();
+    expect(within(main).queryByRole('button', { name: /Door/i })).not.toBeInTheDocument();
+
+    // Switch to S1 E-Suite: 6 bezels including E-Suite LCD and 3-Bar Door LEDs
+    fireEvent.click(screen.getByRole('button', { name: /^E-Suite$/i }));
+    expect(within(main).getAllByRole('button', { name: /^Expand /i })).toHaveLength(6);
+    expect(within(main).getByRole('button', { name: /S1 E-Suite Overhead LCD/i })).toBeInTheDocument();
+    expect(within(main).getByRole('button', { name: /E-Suite Door LEDs/i })).toBeInTheDocument();
+  });
+
+  it('auto-suggests fleet series once per live train and respects manual override afterward', async () => {
+    vi.useFakeTimers();
+    const s1LiveTrain: TrainSnapshot = {
+      ...sampleSnapshot,
+      id: 'live-s1-142',
+      vehicleId: '142',
+      carNumber: '142',
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.startsWith('/api/trains')) {
+          return Response.json({
+            trains: [s1LiveTrain],
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:00.000Z',
+          });
+        }
+        return Response.json({
+          train: s1LiveTrain,
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:00.000Z',
+        });
+      }),
+    );
+
+    render(<HomePage />);
+    fireEvent.click(screen.getByRole('button', { name: /^Live$/i }));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    // Flush the follow-up setTimeout(0) used by HomePage's auto-series effect
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+
+    // Auto-switched to Series 1 E-Suite for vehicle 142
+    expect(
+      screen.getByRole('button', { name: /^Series 1$/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: /^E-Suite$/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // User manually switches back to Series 2; subsequent poll must NOT override it
+    fireEvent.click(screen.getByRole('button', { name: /^Series 2 \(S700\)$/i }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_500);
+    });
+    expect(
+      screen.getByRole('button', { name: /^Series 2 \(S700\)$/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+});

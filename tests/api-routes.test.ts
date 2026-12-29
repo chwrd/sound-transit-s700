@@ -11,6 +11,7 @@ vi.mock('next/server', async (importOriginal) => {
   };
 });
 
+import * as nextServer from 'next/server';
 import * as gtfsRt from '@/lib/gtfsRt';
 import { GET as getAlerts } from '@/app/api/alerts/route';
 import { GET as getTrainById } from '@/app/api/train/[id]/route';
@@ -64,10 +65,12 @@ describe('GET /api/alerts', () => {
     const res = await getAlerts();
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe(API_CACHE_CONTROL);
+    expect(nextServer.connection).toHaveBeenCalledTimes(1);
     const body = await res.json();
     expect(body.mode).toBe('live');
     expect(body.alerts).toHaveLength(1);
     expect(body.stale).toBeUndefined();
+    expect(Number.isNaN(Date.parse(body.updatedAt))).toBe(false);
   });
 
   it('returns 502 with stale flag on upstream error', async () => {
@@ -95,10 +98,22 @@ describe('GET /api/trains', () => {
     const res = await getTrains(req);
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe(API_CACHE_CONTROL);
+    expect(nextServer.connection).toHaveBeenCalledTimes(1);
     expect(fetchSpy).toHaveBeenCalledWith('1');
     const body = await res.json();
     expect(body.trains).toHaveLength(1);
     expect(body.trains[0].id).toBe('455.627546');
+  });
+
+  it('ignores invalid line query parameters and calls fetchLiveTrains(undefined)', async () => {
+    const fetchSpy = vi
+      .spyOn(gtfsRt, 'fetchLiveTrains')
+      .mockResolvedValue([sampleTrain]);
+
+    const req = new NextRequest('http://localhost:3000/api/trains?line=99');
+    const res = await getTrains(req);
+    expect(res.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledWith(undefined);
   });
 
   it('returns 502 when fetchLiveTrains throws', async () => {

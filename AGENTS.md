@@ -16,6 +16,15 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+## Display Sizing Invariant
+
+The rendered pixel size and aspect ratio of every passenger-facing display bezel/viewport MUST NEVER change during state or content updates (`IN_TRANSIT_TO` / `EXIT` / `Please Hold On`, long station names, alerts, live updates) or UI toggles:
+
+- **`ScreenBezel`** fits each screen strictly to its container's inner content box (`padding` subtracted) at its locked `aspectRatio`. Keep every screen component full-bleed (`h-full w-full overflow-hidden`) with internal percentage/container-query (`cqw`/`cqh`) sizing only.
+- **`DebugDrawer`** overlays the right edge (`absolute top-0 right-0 bottom-0 z-30`) rather than acting as a flex sibling, so opening/closing it never shrinks `<main>` or resizes displays.
+- **Optional `PlatformPimsBoard`** renders in its own section (`#platform-pims`) below the `h-dvh` onboard display stage so toggling it never compresses onboard displays.
+- **Live-mode error banners** stay `absolute` overlays above the stage.
+
 ## Project Knowledge Routing (`ignore/`, local/gitignored)
 
 Read only what the task needs (if present locally):

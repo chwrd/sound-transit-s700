@@ -13,10 +13,10 @@ export interface LedColorPalette {
 }
 
 export const AMBER_LED_PALETTE: LedColorPalette = {
-  primary: '#ffaa1d',
+  primary: '#f5a623', // Aligned with Sound Transit official Line Yellow
   bright: '#ffd166',
   dim: '#c97810',
-  primaryPacked: LED_LIT_MASK | 0xffaa1d,
+  primaryPacked: LED_LIT_MASK | 0xf5a623,
   brightPacked: LED_LIT_MASK | 0xffd166,
   dimPacked: LED_LIT_MASK | 0xc97810,
 };

@@ -13,9 +13,10 @@ import {
 } from '../shared';
 
 // UNVERIFIED: exact LED WxH pixel grid, font family, and official amber hex not confirmed.
+// Verified marquee format (YouTube lExtwx9Nxig, Cars 122A & 131B; e8mfhubD9VQ, Cars 108B & 112A):
+// single continuous scrolling amber string "<FULL_HEADSIGN>   <LINE> LINE".
 const COLS = 104;
 const ROWS = 14;
-const ALTERNATE_TICKS = 48; // ~4s per phase at 12 ticks/s
 
 export function S1OrigFrontLed({
   snapshot,
@@ -26,6 +27,8 @@ export function S1OrigFrontLed({
     snapshot.headsign || `${snapshot.lineId} LINE`
   ).trim();
   const lineLabel = `${snapshot.lineId} LINE`;
+  const marqueeText =
+    headsign !== lineLabel ? `${headsign}   ${lineLabel}` : headsign;
 
   const renderFrame = useCallback(
     (buffer: Uint32Array, cols: number, rows: number, tick: number) => {
@@ -33,33 +36,28 @@ export function S1OrigFrontLed({
       const amber = AMBER_LED_PALETTE.primaryPacked;
 
       // Monochrome amber full-width display: NO colored bullet and NO vertical marker bars.
-      // Alternates between scrolling destination (Jul 2025 photo) and "<LINE> LINE" (Nov 2026 photo).
-      const headWidth = measureLedText(headsign, 1);
-      if (headWidth > cols) {
+      const textWidth = measureLedText(marqueeText, 1);
+      if (textWidth > cols - 2 || headsign !== lineLabel) {
         drawScrollingTextToBuffer(
           buffer,
           cols,
           rows,
-          headsign,
+          marqueeText,
           y,
           amber,
           2,
           cols - 2,
           tick,
           1,
-          20
+          18
         );
         return;
       }
 
-      const showLine =
-        Math.floor(tick / ALTERNATE_TICKS) % 2 === 1 && headsign !== lineLabel;
-      const text = showLine ? lineLabel : headsign;
-      const textWidth = measureLedText(text, 1);
       const x = Math.max(0, Math.floor((cols - textWidth) / 2));
-      drawTextToBuffer(buffer, cols, rows, text, x, y, amber, 1, 0, cols);
+      drawTextToBuffer(buffer, cols, rows, marqueeText, x, y, amber, 1, 0, cols);
     },
-    [headsign, lineLabel]
+    [headsign, lineLabel, marqueeText]
   );
 
   return (
@@ -70,7 +68,7 @@ export function S1OrigFrontLed({
         bloom={bloom}
         renderFrame={renderFrame}
         ticksPerSecond={12}
-        ariaLabel={`Series 1 Original front LED sign: ${headsign}`}
+        ariaLabel={`Series 1 Original front LED sign: ${marqueeText}`}
       />
     </div>
   );

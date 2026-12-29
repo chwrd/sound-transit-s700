@@ -6,9 +6,17 @@
   --panel: #0c1017;
   --panel-elevated: #111722;
   --panel-border: rgba(255, 255, 255, 0.08);
-  /* UNVERIFIED: approximate sampled hex colors matching routes.json */
-  --st-line-1: #28813f;
-  --st-line-2: #007cad;
+  /* Official Sound Transit Brand & GTFS colors (soundtransit.org) */
+  --st-line-1: #28813f;          /* Line Green (1 Line / GTFS routes.txt) */
+  --st-line-2: #007cad;          /* Line Blue (2 Line / GTFS routes.txt) */
+  --st-wave-teal: #0091b3;       /* Wave Teal (PMS 632 C) */
+  --st-wave-green: #008281;      /* Wave Green (PMS 3298 C) */
+  --st-wave-blue: #002e6d;       /* Wave Blue (PMS 294 C) */
+  --st-hi-lite-yellow: #ffb819;  /* Hi-Lite Yellow (PMS 1235 C) */
+  --st-line-yellow: #f5a623;     /* Line Yellow */
+  --st-alert-red: #ff5200;       /* Alert Red (PMS Orange 021 C) */
+  --st-charcoal: #333333;        /* Dark Charcoal */
+  --st-neutral-base: #f5f5f5;    /* Neutral Base */
 }
 
 @theme inline {
@@ -18,14 +26,39 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) #080b10;
+}
+
 html,
 body {
-  height: 100%;
+  min-height: 100%;
   width: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--background);
   color: var(--foreground);
   text-rendering: optimizeLegibility;
+}
+
+body::-webkit-scrollbar {
+  width: 8px;
+}
+
+body::-webkit-scrollbar-track {
+  background: #080b10;
+}
+
+body::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.24);
+  border-radius: 9999px;
+  border: 2px solid #080b10;
+}
+
+body::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.4);
 }
 
 /* Subtle engineering bench backdrop for the main display stage */
@@ -198,11 +231,34 @@ body {
   animation: modal-scale-in 190ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Verified door LED hard ON/OFF blink animations (not smooth fade):
+ * - Series 2 S700 (REl1eCp7q0E @ 29.77fps, XJN98J3QLtQ @ 60fps): ~2.0 Hz (~0.25s ON / ~0.25s OFF)
+ * - Series 1 E-Suite (bsky 3n35xiaxoks26 @ 30fps): 1.0 Hz (0.50s ON / 0.50s OFF)
+ */
+@keyframes led-hard-blink {
+  0%, 49.99% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.14;
+  }
+}
+
+.animate-led-blink-2hz {
+  animation: led-hard-blink 500ms steps(1, end) infinite;
+}
+
+.animate-led-blink-1hz {
+  animation: led-hard-blink 1000ms steps(1, end) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-panel-in,
   .animate-drawer-in,
   .animate-modal-in,
-  .animate-modal-stage-in {
+  .animate-modal-stage-in,
+  .animate-led-blink-2hz,
+  .animate-led-blink-1hz {
     animation: none;
   }
 }

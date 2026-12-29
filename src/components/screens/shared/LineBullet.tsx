@@ -1,7 +1,8 @@
 import React from 'react';
 import type { LineId } from '@/lib/types';
 
-// UNVERIFIED: approximate sampled hex color (matches src/data/generated/routes.json)
+// Official Sound Transit Line Green / Line Blue (matches soundtransit.org & GTFS routes.txt).
+// Brand icon alternate variants: 1 Line #3dae2b (PMS 361 C), 2 Line #00a0df (PMS 299 C).
 export const LINE_BULLET_HEX: Readonly<Record<LineId, string>> = {
   '1': '#28813f',
   '2': '#007cad',

@@ -16,6 +16,7 @@ import {
   parseServiceAlertsPayload,
   stripAgencyPrefix,
 } from '@/lib/gtfsRt';
+import { SpeedTracker } from '@/lib/speed';
 import { inferSeriesFromVehicleId, type LineId, type RouteData } from '@/lib/types';
 
 const routes = routesJson as Record<LineId, RouteData>;
@@ -353,5 +354,253 @@ describe('normalizeGtfsRtFeeds & fetchLiveTrains', () => {
     );
 
     await expect(fetchLiveTrains('1')).rejects.toThrow(/HTTP 502/);
+  });
+
+  it('ignores protobufjs default zeros for unset speed/delay and reads assignedStopId', () => {
+    const rawVp = makeFeedBytes({
+      header: { gtfsRealtimeVersion: '2.0', timestamp: nowSec },
+      entity: [
+        {
+          id: 'vp-unset',
+          vehicle: {
+            trip: { tripId: 'TRIP_UNSET', routeId: '2LINE', directionId: 0 },
+            stopId: 'E27-T2',
+            currentStatus: transit_realtime.VehiclePosition.VehicleStopStatus.IN_TRANSIT_TO,
+            timestamp: nowSec,
+            position: { latitude: 47.65, longitude: -122.13 },
+            vehicle: { id: '463.1', label: '40 [130]' },
+          },
+        },
+      ],
+    });
+    const rawTu = makeFeedBytes({
+      header: { gtfsRealtimeVersion: '2.0', timestamp: nowSec },
+      entity: [
+        {
+          id: 'tu-unset',
+          tripUpdate: {
+            trip: { tripId: 'TRIP_UNSET', routeId: '2LINE', directionId: 0 },
+            timestamp: nowSec,
+            delay: 49,
+            stopTimeUpdate: [
+              {
+                stopSequence: 24,
+                stopId: 'E27-T2',
+                arrival: { time: nowSec + 120 },
+              },
+              {
+                stopSequence: 26,
+                stopId: '',
+                stopTimeProperties: { assignedStopId: 'E31-T2' },
+                arrival: { time: nowSec + 360 },
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    const decodedVp = transit_realtime.FeedMessage.decode(rawVp);
+    const decodedTu = transit_realtime.FeedMessage.decode(rawTu);
+    const trains = normalizeGtfsRtFeeds(decodedVp, decodedTu, [], nowMs);
+
+    expect(trains).toHaveLength(1);
+    expect(trains[0].speedMph).toBeUndefined();
+    expect(trains[0].speedSource).toBeUndefined();
+    expect(trains[0].upcomingStops?.map((s) => s.stopId)).toEqual(['E27', 'E31']);
+    expect(trains[0].upcomingStops?.[0].delaySeconds).toBe(49);
+  });
+
+  it('filters SKIPPED/NO_DATA updates, deduplicates consecutive parent stops, computes progress & airport/shared flags, and tracks speed', () => {
+    const tracker = new SpeedTracker();
+    const firstVp: transit_realtime.IFeedMessage = {
+      header: { gtfsRealtimeVersion: '2.0', timestamp: nowSec - 15 },
+      entity: [
+        {
+          id: 'vp-t1',
+          vehicle: {
+            trip: { tripId: 'TRIP_AIR', routeId: '100479', directionId: 0 },
+            stopId: 'C03',
+            currentStatus: transit_realtime.VehiclePosition.VehicleStopStatus.IN_TRANSIT_TO,
+            timestamp: nowSec - 15,
+            position: { latitude: 47.61, longitude: -122.33 },
+            vehicle: { id: 'veh-1', label: '12 [250-251]' },
+          },
+        },
+        {
+          id: 'vp-inc',
+          vehicle: {
+            trip: { tripId: 'TRIP_INC', routeId: '2LINE', directionId: 1 },
+            stopId: 'C03',
+            currentStatus: transit_realtime.VehiclePosition.VehicleStopStatus.INCOMING_AT,
+            timestamp: nowSec,
+            vehicle: { id: 'veh-2', label: '09 [210-211]' },
+          },
+        },
+      ],
+    };
+    const secondVp: transit_realtime.IFeedMessage = {
+      ...firstVp,
+      entity: [
+        {
+          ...firstVp.entity![0],
+          vehicle: {
+            ...firstVp.entity![0].vehicle!,
+            timestamp: nowSec,
+            position: { latitude: 47.6118, longitude: -122.33 },
+          },
+        },
+        firstVp.entity![1],
+      ],
+    };
+    const tu: transit_realtime.IFeedMessage = {
+      header: { gtfsRealtimeVersion: '2.0', timestamp: nowSec },
+      entity: [
+        {
+          id: 'tu-air',
+          tripUpdate: {
+            trip: { tripId: 'TRIP_AIR_OTHER', routeId: '100479', directionId: 0 },
+            vehicle: { id: 'veh-1' }, // matched via vehicle.id fallback
+            timestamp: nowSec,
+            stopTimeUpdate: [
+              {
+                stopSequence: 1,
+                stopId: '1108', // real Westlake child alias -> C03
+                arrival: { time: nowSec + 90 },
+              },
+              {
+                stopSequence: 2,
+                stopId: '1121', // second Westlake child alias -> consecutive duplicate C03 deduped
+                arrival: { time: nowSec + 95 },
+              },
+              {
+                stopSequence: 3,
+                stopId: 'C07',
+                scheduleRelationship:
+                  transit_realtime.TripUpdate.StopTimeUpdate.ScheduleRelationship.SKIPPED,
+                arrival: { time: nowSec + 180 },
+              },
+              {
+                stopSequence: 4,
+                stopId: 'C09',
+                scheduleRelationship:
+                  transit_realtime.TripUpdate.StopTimeUpdate.ScheduleRelationship.NO_DATA,
+                arrival: { time: nowSec + 240 },
+              },
+              {
+                stopSequence: 5,
+                stopId: 'C13',
+                arrival: { time: nowSec + 300 },
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    // Seed first sample, then compute speed on second sample
+    normalizeGtfsRtFeeds(firstVp, tu, [], nowMs - 15_000, undefined, tracker);
+    const trains = normalizeGtfsRtFeeds(secondVp, tu, [], nowMs, undefined, tracker);
+
+    expect(trains).toHaveLength(2);
+    // Sorted by lineId ('1' before '2')
+    expect(trains[0].lineId).toBe('1');
+    expect(trains[1].lineId).toBe('2');
+
+    const line1 = trains[0];
+    expect(line1.servesAirport).toBe(true);
+    expect(line1.connectToLine).toBe('2');
+    expect(line1.consistCars).toBe(2); // parsed from bracket label [250-251]
+    expect(line1.speedMph).toBe(30);
+    expect(line1.speedSource).toBe('estimated');
+    expect(line1.progressToNextStop).toBe(0.5);
+    expect(line1.upcomingStops?.map((s) => s.stopId)).toEqual(['C03', 'C13']);
+
+    const line2 = trains[1];
+    expect(line2.phase).toBe('INCOMING_AT');
+    expect(line2.progressToNextStop).toBe(0.9);
+    expect(line2.connectToLine).toBe('1');
+  });
+
+  it('degrades gracefully when trip_updates.pb and alerts_pb.json fail', async () => {
+    const vpBytes = makeFeedBytes(vpMessage);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url === ST_VEHICLE_POSITIONS_URL) {
+          return new Response(Buffer.from(vpBytes), {
+            status: 200,
+            headers: { 'Content-Type': 'application/x-protobuf' },
+          });
+        }
+        return new Response('unavailable', { status: 503 });
+      }),
+    );
+
+    const trains = await fetchLiveTrains('1');
+    expect(trains).toHaveLength(1);
+    expect(trains[0].etas[0].scheduled).toBe(true);
+    expect(trains[0].alerts).toEqual([]);
+  });
+
+  it('parses alert edge cases: EMERGENCY, stop/text inference, non-English fallback, and Long timestamps', () => {
+    const alerts = parseServiceAlertsPayload({
+      entity: [
+        {
+          id: 'em-1',
+          alert: {
+            severityLevel: 'EMERGENCY',
+            headerText: { translation: [{ language: 'es', text: 'Emergencia' }] },
+            descriptionText: { translation: [{ language: 'es', text: 'Desalojar estación' }] },
+            informedEntity: [{ stopId: '40_E25-T2' }],
+            activePeriod: [{ start: { low: 1_700_000_000, high: 0, unsigned: true } }],
+          },
+        },
+        {
+          id: 'txt-1',
+          alert: {
+            severityLevel: 'MODERATE',
+            headerText: '1 Line elevator outage',
+            descriptionText: 'Elevator out of service at Capitol Hill.',
+          },
+        },
+      ],
+    });
+
+    expect(alerts).toHaveLength(2);
+    expect(alerts[0]).toMatchObject({
+      id: 'em-1',
+      severity: 'severe',
+      header: 'Emergencia',
+      affectedLines: ['2'],
+      affectedStopIds: ['E25'],
+      activeFrom: new Date(1_700_000_000 * 1000).toISOString(),
+    });
+    expect(alerts[1]).toMatchObject({
+      id: 'txt-1',
+      severity: 'warning',
+      affectedLines: ['1'],
+    });
+  });
+
+  it('matches trains by URL-encoded ID, agency prefix, or tripId in fetchLiveTrainById', async () => {
+    const vpBytes = makeFeedBytes(vpMessage);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url === ST_VEHICLE_POSITIONS_URL) {
+          return new Response(Buffer.from(vpBytes), { status: 200 });
+        }
+        if (url === ST_ALERTS_URL) {
+          return Response.json({ entity: [] });
+        }
+        return new Response('err', { status: 503 });
+      }),
+    );
+
+    expect((await fetchLiveTrainById(encodeURIComponent('40_455.627546')))?.lineId).toBe('1');
+    expect((await fetchLiveTrainById('LLR_WEEKDAY_2LINE_4020'))?.lineId).toBe('2');
   });
 });

@@ -131,6 +131,14 @@ function resolveActiveMode(
   return { mode: 'arrivals', header: '', message: '' };
 }
 
+function formatPlatformDestination(raw: string): string {
+  const cleaned = raw.replace(/\s+Station$/i, '').trim();
+  if (/^Downtown Redmond$/i.test(cleaned)) return 'Dtwn Redmond';
+  if (/^Lynnwood City Center$/i.test(cleaned)) return 'Lynnwood';
+  if (/^Federal Way Downtown$/i.test(cleaned)) return 'Federal Way';
+  return cleaned;
+}
+
 function formatPlatformEta(
   minutes: number,
   phase?: 'IN_TRANSIT_TO' | 'INCOMING_AT' | 'STOPPED_AT'
@@ -222,12 +230,12 @@ export function PlatformPimsBoard({
             className="shrink-0"
             style={{ width: '19cqh', height: '19cqh' }}
           >
-            <circle cx="12" cy="12" r="11" fill="#fbbf24" />
+            <circle cx="12" cy="12" r="11" fill="#ffb819" />
             <rect x="10.4" y="5.6" width="3.2" height="8.2" rx="1.6" fill="#0c0e11" />
             <circle cx="12" cy="17.2" r="1.8" fill="#0c0e11" />
           </svg>
           <span
-            className="font-bold text-[#fbbf24]"
+            className="font-bold text-[#ffb819]"
             style={{ fontSize: '17cqh', lineHeight: 1.05 }}
           >
             {header}
@@ -263,7 +271,7 @@ export function PlatformPimsBoard({
     rows.push({
       key: `${snapshot.lineId}-first`,
       lineId: snapshot.lineId,
-      destination: snapshot.headsign,
+      destination: formatPlatformDestination(snapshot.headsign),
       etaText: formatPlatformEta(primaryMinutes, snapshot.phase),
       servesAirport: Boolean(
         snapshot.servesAirport ??
@@ -274,11 +282,13 @@ export function PlatformPimsBoard({
   }
 
   if (showSharedSecondLine) {
+    // Verified on field Platform PIMS signs at Symphony (lExtwx9Nxig) & Bellevue Downtown (e8mfhubD9VQ):
+    // 2 Line eastbound displays abbreviated "Dtwn Redmond".
     const otherDest =
       snapshot.direction === 'NB'
         ? 'Lynnwood'
         : otherLine === '2'
-          ? 'Downtown Redmond'
+          ? 'Dtwn Redmond'
           : 'Federal Way';
     rows.push({
       key: `${otherLine}-shared`,
@@ -292,7 +302,7 @@ export function PlatformPimsBoard({
     rows.push({
       key: `${snapshot.lineId}-second`,
       lineId: snapshot.lineId,
-      destination: snapshot.headsign,
+      destination: formatPlatformDestination(snapshot.headsign),
       etaText: `${nextHeadwayMinutes} min`,
       servesAirport: Boolean(
         snapshot.servesAirport ??
