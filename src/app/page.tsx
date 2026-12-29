@@ -145,12 +145,12 @@ export default function HomePage() {
 
   return (
     <div className="min-h-dvh w-full bg-[#080b10] text-slate-100">
-      {/* Above-the-fold full-bleed display studio stage */}
-      <div className="flex h-dvh w-full flex-col overflow-hidden">
-      {/* 48px Top Toolbar */}
-      <header className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#0b0f16]/95 px-3 shadow-[0_1px_0_rgba(255,255,255,0.03),0_8px_24px_-6px_rgba(0,0,0,0.55)] backdrop-blur-md">
-        {/* Left: Branding + Line + Train */}
-        <div className="flex min-w-0 items-center gap-2">
+      {/* Above-the-fold full-bleed display studio stage (stacks & scrolls below lg) */}
+      <div className="flex h-dvh w-full flex-col overflow-hidden max-lg:h-auto max-lg:min-h-dvh max-lg:overflow-visible">
+      {/* Responsive Toolbar (multi-row on mobile/tablet, single 48px bar on lg+) */}
+      <header className="relative z-20 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-white/[0.08] bg-[#0b0f16]/95 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 shadow-[0_1px_0_rgba(255,255,255,0.03),0_8px_24px_-6px_rgba(0,0,0,0.55)] backdrop-blur-md lg:h-12 lg:flex-nowrap lg:justify-between lg:gap-2 lg:px-3 lg:py-0">
+        {/* Branding + Line selector */}
+        <div className="order-1 flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div className="flex shrink-0 items-center gap-2">
             <span
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold leading-none text-white shadow-[0_0_0_1px_rgba(255,255,255,0.18),0_2px_8px_rgba(0,0,0,0.45)] transition-colors"
@@ -197,8 +197,10 @@ export default function HomePage() {
               );
             })}
           </div>
+        </div>
 
-          {/* Train selector */}
+        {/* Train selector (full-width row on mobile/tablet, inline on lg+) */}
+        <div className="order-3 flex w-full min-w-0 items-center lg:order-2 lg:mr-auto lg:w-auto lg:max-w-[230px] lg:flex-1 xl:max-w-[290px]">
           <select
             value={
               mode === 'sim'
@@ -213,7 +215,7 @@ export default function HomePage() {
               }
             }}
             aria-label="Select train run"
-            className="st-select h-7 max-w-[290px] min-w-0 rounded-md border border-white/[0.08] bg-[#06090e] pl-2.5 text-[11px] font-medium text-slate-200 shadow-inner transition-colors hover:border-white/[0.16] focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/25"
+            className="st-select h-8 w-full min-w-0 rounded-md border border-white/[0.08] bg-[#06090e] pl-2.5 text-[12px] font-medium text-slate-200 shadow-inner transition-colors hover:border-white/[0.16] focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/25 lg:h-7 lg:text-[11px]"
           >
             {mode === 'sim' ? (
               sim.availableTrains.map((t) => (
@@ -242,10 +244,10 @@ export default function HomePage() {
         </div>
 
         {/* Center: Two-level Fleet/Variant Switcher + Platform Chip */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="no-scrollbar order-4 flex w-full shrink-0 items-center gap-1.5 overflow-x-auto lg:order-3 lg:w-auto lg:overflow-visible">
           {/* Primary Fleet Toggle */}
           <div
-            className="flex items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
+            className="flex shrink-0 items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
             role="group"
             aria-label="Select fleet series"
           >
@@ -253,7 +255,7 @@ export default function HomePage() {
               type="button"
               onClick={() => handleSeriesChange('series2')}
               aria-pressed={trainView.series === 'series2'}
-              className={`rounded-[5px] px-2.5 py-0.5 text-[11px] font-semibold tracking-tight transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+              className={`whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-semibold tracking-tight transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 lg:px-2.5 ${
                 trainView.series === 'series2'
                   ? 'bg-sky-500/20 text-sky-100 shadow-[inset_0_0_0_1px_rgba(56,189,248,0.35)]'
                   : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
@@ -265,7 +267,7 @@ export default function HomePage() {
               type="button"
               onClick={() => handleSeriesChange('series1')}
               aria-pressed={trainView.series === 'series1'}
-              className={`rounded-[5px] px-2.5 py-0.5 text-[11px] font-semibold tracking-tight transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 ${
+              className={`whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-semibold tracking-tight transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 lg:px-2.5 ${
                 trainView.series === 'series1'
                   ? 'bg-indigo-500/25 text-indigo-100 shadow-[inset_0_0_0_1px_rgba(129,140,248,0.35)]'
                   : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
@@ -277,7 +279,7 @@ export default function HomePage() {
 
           {/* Secondary Variant Toggle (scoped to active fleet) */}
           <div
-            className="flex items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
+            className="flex shrink-0 items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
             role="group"
             aria-label="Select hardware variant"
           >
@@ -287,7 +289,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => sim.setTrainView({ series: 'series2', variant: 'pims' })}
                   aria-pressed={trainView.variant === 'pims'}
-                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+                  className={`whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                     trainView.variant === 'pims'
                       ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
                       : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
@@ -299,7 +301,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => sim.setTrainView({ series: 'series2', variant: 'classic' })}
                   aria-pressed={trainView.variant === 'classic'}
-                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+                  className={`whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
                     trainView.variant === 'classic'
                       ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
                       : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
@@ -314,7 +316,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => sim.setTrainView({ series: 'series1', variant: 'original' })}
                   aria-pressed={trainView.variant === 'original'}
-                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 ${
+                  className={`whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 ${
                     trainView.variant === 'original'
                       ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
                       : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
@@ -326,7 +328,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => sim.setTrainView({ series: 'series1', variant: 'esuite' })}
                   aria-pressed={trainView.variant === 'esuite'}
-                  className={`rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 ${
+                  className={`whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 ${
                     trainView.variant === 'esuite'
                       ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
                       : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
@@ -353,7 +355,7 @@ export default function HomePage() {
               }
             }}
             aria-pressed={showPlatform}
-            className={`flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
+            className={`flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 lg:px-2.5 ${
               showPlatform
                 ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200 shadow-[inset_0_1px_0_rgba(52,211,153,0.18)]'
                 : 'border-white/[0.08] bg-[#06090e] text-slate-400 hover:border-white/[0.16] hover:text-slate-200'
@@ -375,7 +377,7 @@ export default function HomePage() {
         </div>
 
         {/* Right: LIVE | SIM, Clock, Debug (Sim only) */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="order-2 ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:order-4">
           <div
             className="flex items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 shadow-inner"
             role="group"
@@ -427,12 +429,13 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setDrawerOpen((o) => !o)}
-              className={`relative flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 ${
+              className={`relative flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:px-2.5 ${
                 drawerOpen
                   ? 'border-sky-500/50 bg-sky-500/15 text-sky-200 shadow-[inset_0_1px_0_rgba(56,189,248,0.2)]'
                   : 'border-white/[0.08] bg-[#06090e] text-slate-300 hover:border-white/[0.18] hover:text-white'
               }`}
               aria-pressed={drawerOpen}
+              aria-label="Debug simulation menu"
               title={drawerOpen ? 'Hide simulation debug menu' : 'Open simulation debug menu'}
             >
               <svg
@@ -446,7 +449,7 @@ export default function HomePage() {
                 <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
                 <path d="M9.5 2.5v11" />
               </svg>
-              <span>Debug</span>
+              <span className="hidden min-[370px]:inline">Debug</span>
               {hasActiveOverrides && (
                 <span
                   className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.9)]"
@@ -460,20 +463,22 @@ export default function HomePage() {
       </header>
 
       {/* Main Body (relative so DebugDrawer overlays without resizing displays) */}
-      <div className="relative flex flex-1 min-h-0 min-w-0 overflow-hidden">
+      <div className="relative flex flex-1 min-h-0 min-w-0 overflow-hidden max-lg:overflow-visible">
         <main
-          className="studio-canvas relative flex flex-1 min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-3.5"
+          className="studio-canvas relative flex flex-1 min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-2.5 sm:p-3.5 max-lg:flex-none max-lg:w-full max-lg:overflow-visible"
           style={{
             boxShadow: `inset 0 80px 120px -90px ${lineGlowRgba}`,
           }}
         >
           {/* Compact Live-mode error overlay banner */}
           {mode === 'live' && live.error && (
-            <div className="pointer-events-auto absolute top-4 left-1/2 z-30 flex max-w-2xl -translate-x-1/2 items-center gap-3 rounded-lg border border-rose-500/40 bg-[#180d11]/95 px-3.5 py-2 text-xs text-rose-100 shadow-xl backdrop-blur">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-rose-400" />
-              <div className="min-w-0">
-                <p className="truncate font-semibold">Live telemetry error</p>
-                <p className="truncate text-[11px] text-rose-200/80">{live.error}</p>
+            <div className="pointer-events-auto absolute top-3 inset-x-3 z-30 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-rose-500/40 bg-[#180d11]/95 px-3 py-2 text-xs text-rose-100 shadow-xl backdrop-blur sm:inset-x-auto sm:top-4 sm:left-1/2 sm:max-w-2xl sm:-translate-x-1/2 sm:flex-nowrap sm:gap-3 sm:px-3.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-rose-400" />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">Live telemetry error</p>
+                  <p className="truncate text-[11px] text-rose-200/80">{live.error}</p>
+                </div>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
@@ -495,14 +500,14 @@ export default function HomePage() {
           )}
 
           {/* Fleet-strict onboard display grid */}
-          <div className="flex-1 min-h-0 min-w-0 overflow-hidden">
+          <div className="flex-1 min-h-0 min-w-0 overflow-hidden max-lg:overflow-visible">
             {trainView.series === 'series2' && (
               <div
                 key={`s2-${trainView.variant}`}
-                className="animate-panel-in grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)] gap-3"
+                className="animate-panel-in flex flex-col gap-2.5 sm:gap-3 lg:grid lg:h-full lg:w-full lg:min-h-0 lg:min-w-0 lg:grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)]"
               >
                 {/* Row 1: Hero stretched S700 Overhead LCD */}
-                <div className="min-h-0 min-w-0">
+                <div className="h-[138px] min-h-0 min-w-0 sm:h-[188px] md:h-[214px] lg:h-auto">
                   <ScreenBezel
                     label={
                       trainView.variant === 'pims'
@@ -531,8 +536,8 @@ export default function HomePage() {
                 </div>
 
                 {/* Row 2: Center-section Side-Wall LED + Exterior Side LED */}
-                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
-                  <div className="col-span-6 min-h-0 min-w-0">
+                <div className="grid min-h-0 min-w-0 grid-cols-1 gap-2.5 sm:gap-3 md:grid-cols-12">
+                  <div className="h-[104px] min-h-0 min-w-0 sm:h-[138px] md:col-span-6 md:h-[120px] lg:h-auto">
                     <ScreenBezel
                       label="Interior Side-Wall LED"
                       subtitle="Center Section"
@@ -541,7 +546,7 @@ export default function HomePage() {
                       <S2InteriorSideLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
                   </div>
-                  <div className="col-span-6 min-h-0 min-w-0">
+                  <div className="h-[112px] min-h-0 min-w-0 sm:h-[146px] md:col-span-6 md:h-[120px] lg:h-auto">
                     <ScreenBezel
                       label="Side Exterior LED"
                       subtitle="Window Pocket"
@@ -553,8 +558,8 @@ export default function HomePage() {
                 </div>
 
                 {/* Row 3: Front Brow LED, Run #, Door Jamb LEDs */}
-                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
-                  <div className="col-span-7 min-h-0 min-w-0">
+                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-2.5 sm:gap-3">
+                  <div className="col-span-12 h-[112px] min-h-0 min-w-0 sm:h-[146px] md:col-span-7 md:h-[172px] lg:h-auto">
                     <ScreenBezel
                       label="Front Exterior LED"
                       subtitle={
@@ -567,7 +572,7 @@ export default function HomePage() {
                       <S2FrontLedSign snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
                   </div>
-                  <div className="col-span-2 min-h-0 min-w-0">
+                  <div className="col-span-6 h-[156px] min-h-0 min-w-0 sm:h-[192px] md:col-span-2 md:h-[172px] lg:h-auto">
                     <ScreenBezel
                       label="Run #"
                       subtitle="3-digit"
@@ -576,7 +581,7 @@ export default function HomePage() {
                       <S2RunNumberLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
                   </div>
-                  <div className="col-span-3 min-h-0 min-w-0">
+                  <div className="col-span-6 h-[156px] min-h-0 min-w-0 sm:h-[192px] md:col-span-3 md:h-[172px] lg:h-auto">
                     <ScreenBezel
                       label="Door Jamb LEDs"
                       subtitle="Blue / Green / Red"
@@ -596,10 +601,10 @@ export default function HomePage() {
               /* Series 1 Original: strictly NO overhead LCD and NO door LED bars */
               <div
                 key="s1-original"
-                className="animate-panel-in grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-3"
+                className="animate-panel-in flex flex-col gap-2.5 sm:gap-3 lg:grid lg:h-full lg:w-full lg:min-h-0 lg:min-w-0 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]"
               >
-                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
-                  <div className="col-span-9 min-h-0 min-w-0">
+                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-2.5 sm:gap-3">
+                  <div className="col-span-12 h-[112px] min-h-0 min-w-0 sm:h-[148px] md:col-span-9 md:h-[168px] lg:h-auto">
                     <ScreenBezel
                       label="S1 Original Front LED"
                       subtitle="Amber Monochrome"
@@ -608,7 +613,7 @@ export default function HomePage() {
                       <S1OrigFrontLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
                   </div>
-                  <div className="col-span-3 min-h-0 min-w-0">
+                  <div className="col-span-12 h-[142px] min-h-0 min-w-0 sm:h-[172px] md:col-span-3 md:h-[168px] lg:h-auto">
                     <ScreenBezel
                       label="Run #"
                       subtitle="2-digit"
@@ -618,8 +623,8 @@ export default function HomePage() {
                     </ScreenBezel>
                   </div>
                 </div>
-                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
-                  <div className="col-span-6 min-h-0 min-w-0">
+                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-2.5 sm:gap-3">
+                  <div className="col-span-12 h-[112px] min-h-0 min-w-0 sm:h-[148px] md:col-span-6 md:h-[136px] lg:h-auto">
                     <ScreenBezel
                       label="S1 Original Side LED"
                       subtitle="Exterior Window"
@@ -628,7 +633,7 @@ export default function HomePage() {
                       <S1OrigSideLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
                   </div>
-                  <div className="col-span-6 min-h-0 min-w-0">
+                  <div className="col-span-12 h-[106px] min-h-0 min-w-0 sm:h-[140px] md:col-span-6 md:h-[136px] lg:h-auto">
                     <ScreenBezel
                       label="S1 Original Interior LED"
                       subtitle="Above Window"
@@ -645,10 +650,10 @@ export default function HomePage() {
               /* Series 1 Refurbish (Nov 2026 E-Suite) */
               <div
                 key="s1-esuite"
-                className="animate-panel-in grid h-full w-full min-h-0 min-w-0 grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)] gap-3"
+                className="animate-panel-in flex flex-col gap-2.5 sm:gap-3 lg:grid lg:h-full lg:w-full lg:min-h-0 lg:min-w-0 lg:grid-rows-[minmax(0,1.25fr)_minmax(0,0.72fr)_minmax(0,0.95fr)]"
               >
                 {/* Row 1: Hero Refurbish 4-stop Overhead LCD */}
-                <div className="min-h-0 min-w-0">
+                <div className="h-[148px] min-h-0 min-w-0 sm:h-[204px] md:h-[240px] lg:h-auto">
                   <ScreenBezel
                     label="S1 Refurbish Overhead LCD"
                     subtitle="4-stop · Gray Panel"
@@ -663,8 +668,8 @@ export default function HomePage() {
                 </div>
 
                 {/* Row 2: Mixed-case Interior Side-Wall LED + Exterior Side LED */}
-                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
-                  <div className="col-span-6 min-h-0 min-w-0">
+                <div className="grid min-h-0 min-w-0 grid-cols-1 gap-2.5 sm:gap-3 md:grid-cols-12">
+                  <div className="h-[108px] min-h-0 min-w-0 sm:h-[142px] md:col-span-6 md:h-[124px] lg:h-auto">
                     <ScreenBezel
                       label="Refurbish Interior LED"
                       subtitle="Title-case"
@@ -673,7 +678,7 @@ export default function HomePage() {
                       <S1ESuiteInteriorLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
                   </div>
-                  <div className="col-span-6 min-h-0 min-w-0">
+                  <div className="h-[112px] min-h-0 min-w-0 sm:h-[146px] md:col-span-6 md:h-[124px] lg:h-auto">
                     <ScreenBezel
                       label="Refurbish Side LED"
                       subtitle="RGB Bullet"
@@ -685,8 +690,8 @@ export default function HomePage() {
                 </div>
 
                 {/* Row 3: Front LED, Run #, 3-Bar Door LEDs */}
-                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-3">
-                  <div className="col-span-7 min-h-0 min-w-0">
+                <div className="grid min-h-0 min-w-0 grid-cols-12 gap-2.5 sm:gap-3">
+                  <div className="col-span-12 h-[112px] min-h-0 min-w-0 sm:h-[146px] md:col-span-7 md:h-[172px] lg:h-auto">
                     <ScreenBezel
                       label="Refurbish Front LED"
                       subtitle="Circular Bullet"
@@ -695,7 +700,7 @@ export default function HomePage() {
                       <S1ESuiteFrontLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
                   </div>
-                  <div className="col-span-2 min-h-0 min-w-0">
+                  <div className="col-span-6 h-[156px] min-h-0 min-w-0 sm:h-[192px] md:col-span-2 md:h-[172px] lg:h-auto">
                     <ScreenBezel
                       label="Run #"
                       subtitle="3-digit"
@@ -704,7 +709,7 @@ export default function HomePage() {
                       <S1ESuiteRunNumberLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>
                   </div>
-                  <div className="col-span-3 min-h-0 min-w-0">
+                  <div className="col-span-6 h-[156px] min-h-0 min-w-0 sm:h-[192px] md:col-span-3 md:h-[172px] lg:h-auto">
                     <ScreenBezel
                       label="Refurbish Door LEDs"
                       subtitle="3-Bar Blue / Green / Red"
@@ -724,7 +729,14 @@ export default function HomePage() {
 
         {/* Right-hand overlay Debug Drawer (Sim mode only; never resizes displays) */}
         {mode === 'sim' && drawerOpen && (
-          <DebugDrawer sim={sim} onClose={() => setDrawerOpen(false)} />
+          <>
+            <div
+              className="fixed inset-0 z-20 bg-black/55 backdrop-blur-[2px] lg:hidden"
+              onClick={() => setDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <DebugDrawer sim={sim} onClose={() => setDrawerOpen(false)} />
+          </>
         )}
       </div>
 
@@ -732,7 +744,7 @@ export default function HomePage() {
       <button
         type="button"
         onClick={scrollToGtfs}
-        className="group flex h-7 shrink-0 items-center justify-between border-t border-white/[0.07] bg-[#0a0e15] px-3.5 text-[11px] text-slate-400 transition-colors hover:bg-[#0f1520] hover:text-slate-200"
+        className="group flex h-8 shrink-0 items-center justify-between border-t border-white/[0.07] bg-[#0a0e15] px-3 text-[11px] text-slate-400 transition-colors hover:bg-[#0f1520] hover:text-slate-200 lg:h-7 lg:px-3.5"
       >
         <span className="flex min-w-0 items-center gap-2 truncate font-mono text-[10px] tracking-wide">
           <span
@@ -773,9 +785,9 @@ export default function HomePage() {
         <section
           id="platform-pims"
           aria-label="Station Platform PIMS"
-          className="animate-panel-in border-t border-white/[0.08] bg-[#080b10] px-3.5 py-4"
+          className="animate-panel-in border-t border-white/[0.08] bg-[#080b10] px-2.5 py-3.5 sm:px-3.5 sm:py-4"
         >
-          <div className="mx-auto h-[260px] w-full max-w-[1440px]">
+          <div className="mx-auto h-[156px] w-full max-w-[1440px] sm:h-[208px] lg:h-[260px]">
             <ScreenBezel
               label="Station Platform PIMS"
               subtitle="Overhead Arrival Board"

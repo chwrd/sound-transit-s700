@@ -28,7 +28,7 @@ export function TripUpdatesAndAlerts({
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Trip Updates / Upcoming Stops */}
       <div className="flex flex-col rounded-xl border border-white/[0.08] bg-[#0c1118] shadow-[0_12px_32px_-20px_rgba(0,0,0,0.85)] lg:col-span-7">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-2.5 sm:px-4 sm:py-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-100">
               Upcoming Stops &amp; Trip Updates
@@ -43,7 +43,7 @@ export function TripUpdatesAndAlerts({
           </span>
         </div>
 
-        <div className="drawer-scroll max-h-[380px] overflow-y-auto px-4 py-3">
+        <div className="drawer-scroll max-h-[380px] overflow-y-auto px-3 py-2.5 sm:px-4 sm:py-3">
           {upcomingStops.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-500">
               No upcoming stop updates available for this train.
@@ -65,7 +65,7 @@ export function TripUpdatesAndAlerts({
                 return (
                   <li
                     key={`${stop.stopId}-${idx}`}
-                    className={`relative flex items-center gap-3 rounded-lg px-2 py-2 transition-colors ${
+                    className={`relative flex items-center gap-2 rounded-lg px-2 py-2 transition-colors sm:gap-3 ${
                       isFirst
                         ? 'bg-white/[0.045] ring-1 ring-white/[0.07]'
                         : 'hover:bg-white/[0.025]'
@@ -123,7 +123,7 @@ export function TripUpdatesAndAlerts({
                     </span>
 
                     {/* ETA */}
-                    <div className="w-[74px] shrink-0 text-right">
+                    <div className="w-[58px] shrink-0 text-right sm:w-[74px]">
                       <p
                         className={`font-mono text-[13px] font-semibold tabular-nums ${
                           stop.etaMinutes === 0 ? 'text-emerald-300' : 'text-slate-100'

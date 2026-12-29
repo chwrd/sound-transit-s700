@@ -65,7 +65,7 @@ function SegButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-[5px] border px-1.5 py-1 text-[11px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 ${
+      className={`rounded-[5px] border px-1 py-1.5 text-[10.5px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60 sm:px-1.5 sm:py-1 sm:text-[11px] ${
         active
           ? 'border-sky-400/50 bg-sky-500/20 text-sky-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
           : 'border-white/[0.06] bg-[#070a10] text-slate-400 hover:border-white/[0.14] hover:text-slate-200'
@@ -97,7 +97,7 @@ export function DebugDrawer({ sim, onClose }: DebugDrawerProps) {
 
   return (
     <aside
-      className="animate-drawer-in absolute top-0 right-0 bottom-0 z-30 flex w-[320px] flex-col border-l border-white/[0.08] bg-[#0b0f16]/95 shadow-[-12px_0_32px_rgba(0,0,0,0.55)] backdrop-blur-md"
+      className="animate-drawer-in absolute top-0 right-0 bottom-0 z-30 flex w-[min(100vw,320px)] flex-col border-l border-white/[0.08] bg-[#0b0f16]/95 pb-[env(safe-area-inset-bottom)] shadow-[-12px_0_32px_rgba(0,0,0,0.55)] backdrop-blur-md max-lg:fixed max-lg:pt-[env(safe-area-inset-top)] lg:w-[320px] lg:pb-0"
       aria-label="Simulation controls"
     >
       {/* Drawer Header */}

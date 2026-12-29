@@ -114,9 +114,9 @@ export function GtfsExplorerTabs({
   return (
     <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0c1118] shadow-[0_14px_40px_-24px_rgba(0,0,0,0.9)]">
       {/* Tab Bar */}
-      <div className="flex flex-col gap-3 border-b border-white/[0.07] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2.5 border-b border-white/[0.07] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
         <div
-          className="flex flex-wrap items-center gap-1 rounded-lg border border-white/[0.08] bg-[#06090e] p-0.5"
+          className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#06090e] p-0.5 sm:flex-wrap"
           role="tablist"
           aria-label="GTFS data explorer tabs"
         >
@@ -142,7 +142,7 @@ export function GtfsExplorerTabs({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-all ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[11.5px] font-medium transition-all sm:py-1 ${
                   active
                     ? 'bg-white/[0.12] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
                     : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
@@ -155,8 +155,8 @@ export function GtfsExplorerTabs({
         </div>
 
         {activeTab === 'stops' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-md border border-white/[0.08] bg-[#06090e] p-0.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="no-scrollbar flex w-full items-center overflow-x-auto rounded-md border border-white/[0.08] bg-[#06090e] p-0.5 sm:w-auto">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -169,7 +169,7 @@ export function GtfsExplorerTabs({
                   key={f.id}
                   type="button"
                   onClick={() => setStopFilter(f.id)}
-                  className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`shrink-0 flex-1 whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium transition-colors sm:flex-none sm:py-0.5 ${
                     stopFilter === f.id
                       ? 'bg-white/[0.12] text-white'
                       : 'text-slate-400 hover:text-slate-200'
@@ -184,7 +184,7 @@ export function GtfsExplorerTabs({
               value={stopSearch}
               onChange={(e) => setStopSearch(e.target.value)}
               placeholder="Search station, ID, code…"
-              className="h-7 w-48 rounded-md border border-white/[0.1] bg-[#06090e] px-2.5 text-[11.5px] text-slate-100 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+              className="h-8 w-full rounded-md border border-white/[0.1] bg-[#06090e] px-2.5 text-[12px] text-slate-100 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:h-7 sm:w-48 sm:text-[11.5px]"
             />
           </div>
         )}
@@ -195,7 +195,7 @@ export function GtfsExplorerTabs({
             value={lookupSearch}
             onChange={(e) => setLookupSearch(e.target.value)}
             placeholder="Filter child ID or parent…"
-            className="h-7 w-56 rounded-md border border-white/[0.1] bg-[#06090e] px-2.5 text-[11.5px] text-slate-100 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+            className="h-8 w-full rounded-md border border-white/[0.1] bg-[#06090e] px-2.5 text-[12px] text-slate-100 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:h-7 sm:w-56 sm:text-[11.5px]"
           />
         )}
 
@@ -496,8 +496,8 @@ export function GtfsExplorerTabs({
 
       {/* Tab Panel: Raw Snapshot JSON */}
       {activeTab === 'raw' && (
-        <div className="drawer-scroll max-h-[420px] overflow-auto bg-[#06090e] p-4">
-          <pre className="font-mono text-[11.5px] leading-relaxed text-slate-300">
+        <div className="drawer-scroll max-h-[420px] overflow-auto bg-[#06090e] p-3 sm:p-4">
+          <pre className="font-mono text-[10.5px] leading-relaxed text-slate-300 sm:text-[11.5px]">
             <code>{rawJson}</code>
           </pre>
         </div>

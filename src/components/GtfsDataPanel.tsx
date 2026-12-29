@@ -78,7 +78,7 @@ export function GtfsDataPanel({
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-[1440px] space-y-6 px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+      <div className="relative mx-auto max-w-[1440px] space-y-5 px-3 py-7 sm:space-y-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         {/* Section Header */}
         <div className="flex flex-col gap-4 border-b border-white/[0.07] pb-6 md:flex-row md:items-end md:justify-between">
           <div className="space-y-2">

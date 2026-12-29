@@ -81,8 +81,8 @@ src/
       trains/route.ts               # Live fleet endpoint
       train/[id]/route.ts           # Live single-train endpoint
     globals.css                     # Theme tokens, scrollbar, and utility styles
-    layout.tsx                      # Root layout, IBM Plex Sans & JetBrains Mono, metadata
-    page.tsx                        # Toolbar, fleet-strict display grids, Sim/Live wiring
+    layout.tsx                      # Root layout, fonts, metadata & viewport
+    page.tsx                        # Responsive toolbar, fleet-strict display grids, Sim/Live wiring
   components/
     DebugDrawer.tsx                 # Overlay fleet-scoped Debug sidebar (Sim mode)
     GtfsDataPanel.tsx               # Scroll-down GTFS & live telemetry inspector

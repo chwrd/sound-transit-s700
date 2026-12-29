@@ -85,7 +85,7 @@ export function ScreenBezel({
   return (
     <>
       <div
-        className={`group relative flex h-full w-full min-h-0 min-w-0 flex-col rounded-xl border border-white/[0.09] bg-gradient-to-b from-[#1a202a] via-[#10141c] to-[#0a0d13] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_-1px_0_rgba(0,0,0,0.6),0_14px_34px_-12px_rgba(0,0,0,0.78)] ${
+        className={`group relative flex h-full w-full min-h-0 min-w-0 flex-col rounded-xl border border-white/[0.09] bg-gradient-to-b from-[#1a202a] via-[#10141c] to-[#0a0d13] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),inset_0_-1px_0_rgba(0,0,0,0.6),0_14px_34px_-12px_rgba(0,0,0,0.78)] sm:p-2.5 ${
           expandable
             ? 'cursor-pointer transition-all duration-200 hover:border-white/[0.2] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(0,0,0,0.6),0_18px_40px_-10px_rgba(0,0,0,0.85)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70'
             : ''
@@ -112,14 +112,14 @@ export function ScreenBezel({
         <span className="bezel-screw pointer-events-none absolute bottom-1.5 right-1.5 h-1.5 w-1.5 rounded-full opacity-40" aria-hidden="true" />
 
         {/* Top corner label bar */}
-        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 px-1.5">
+        <div className="mb-1 flex shrink-0 items-center justify-between gap-1.5 px-1 sm:mb-1.5 sm:gap-2 sm:px-1.5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/[0.08] bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <span className="inline-flex min-w-0 items-center gap-1.5 rounded-[5px] border border-white/[0.08] bg-black/60 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:px-2 sm:text-[10px] sm:tracking-[0.09em]">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400/80 shadow-[0_0_5px_rgba(52,211,153,0.65)]" aria-hidden="true" />
               <span className="truncate">{label}</span>
             </span>
             {subtitle && (
-              <span className="truncate rounded px-1 font-mono text-[10px] tracking-tight text-slate-400">
+              <span className="hidden truncate rounded px-1 font-mono text-[10px] tracking-tight text-slate-400 sm:inline">
                 {subtitle}
               </span>
             )}
@@ -167,23 +167,23 @@ export function ScreenBezel({
       {/* Lightbox modal */}
       {expanded && (
         <div
-          className="animate-modal-in fixed inset-0 z-50 flex flex-col bg-[#04060a]/92 p-6 backdrop-blur-md"
+          className="animate-modal-in fixed inset-0 z-50 flex flex-col bg-[#04060a]/92 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:p-6"
           onClick={() => setExpanded(false)}
           role="dialog"
           aria-modal="true"
           aria-label={`${label} expanded view`}
         >
           <div
-            className="mb-4 flex shrink-0 items-center justify-between gap-4"
+            className="mb-2.5 flex shrink-0 items-center justify-between gap-2 sm:mb-4 sm:gap-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 rounded-md border border-white/[0.12] bg-[#10151f] px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-slate-100 shadow">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" aria-hidden="true" />
-                {label}
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+              <span className="inline-flex min-w-0 items-center gap-2 rounded-md border border-white/[0.12] bg-[#10151f] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-100 shadow sm:px-2.5 sm:text-xs">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" aria-hidden="true" />
+                <span className="truncate">{label}</span>
               </span>
               {subtitle && (
-                <span className="truncate font-mono text-xs text-slate-400">{subtitle}</span>
+                <span className="hidden truncate font-mono text-xs text-slate-400 sm:inline">{subtitle}</span>
               )}
               <span className="hidden rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-500 sm:inline">
                 {aspectRatio}
@@ -192,10 +192,10 @@ export function ScreenBezel({
             <button
               type="button"
               onClick={() => setExpanded(false)}
-              className="inline-flex items-center gap-2 rounded-md border border-white/[0.12] bg-[#10151f] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/[0.24] hover:bg-[#182030] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70"
+              className="inline-flex shrink-0 items-center gap-2 rounded-md border border-white/[0.12] bg-[#10151f] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-white/[0.24] hover:bg-[#182030] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:py-1.5"
             >
               <span>Close</span>
-              <kbd className="rounded border border-white/[0.1] bg-black/50 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              <kbd className="hidden rounded border border-white/[0.1] bg-black/50 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 sm:inline">
                 ESC
               </kbd>
             </button>
@@ -203,7 +203,7 @@ export function ScreenBezel({
 
           <div
             ref={modalStageRef}
-            className="animate-modal-stage-in studio-canvas flex flex-1 min-h-0 min-w-0 items-center justify-center rounded-2xl border border-white/[0.1] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+            className="animate-modal-stage-in studio-canvas flex flex-1 min-h-0 min-w-0 items-center justify-center rounded-2xl border border-white/[0.1] p-2.5 shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div
