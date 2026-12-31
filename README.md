@@ -9,7 +9,7 @@ Built with Next.js 16 (App Router, Turbopack, Cache Components, Partial Prefetch
 Switch between fleet families and display suites in the toolbar (or click any bezel to open an expandable lightbox view; press `Esc` to close):
 
 ### Series 2 — Siemens S700 (`PIMS` / `Classic`)
-- **Overhead LCD (`24:5` ≈ `4.8:1`):** `PIMS` (jelly-bean 3-stop with symmetric `26% | 48% | 26%` strip, fixed `23%` left teal `EXIT ←/→` overlay, and cycling `23%` right yellow `Please Hold On` overlay) or `Classic` (4-stop)
+- **Overhead LCD (`16:3` ≈ `5.33:1`):** `PIMS` (jelly-bean 3-stop with symmetric `26% | 48% | 26%` strip, fixed `23%` left teal `EXIT ←/→` overlay, and cycling `23%` right yellow `Please Hold On` overlay) or `Classic` (4-stop)
 - **Interior Side-Wall LED (`96:11`)** and **Side Exterior LED (`96:14`)**
 - **Front Exterior LED (`73:10`)** with leading (amber) / trailing (red) cab marker bars (`112×16` matrix + outer marker bars)
 - **Run # LED (`21:11`, 3-digit)** and **Door Jamb LEDs (`4:3`, blue closed / `~2.0 Hz` hard-blinking green opening / green open / `~2.0 Hz` hard-blinking red closing)**

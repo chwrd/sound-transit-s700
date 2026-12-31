@@ -108,17 +108,18 @@ function StationPill({
 }
 
 /**
- * Series 2 Siemens S700 PIMS ("jelly beans") stretched overhead LCD (`24 / 5`, ~4.8:1).
+ * Series 2 Siemens S700 PIMS ("jelly beans") stretched overhead LCD (`16 / 3`, ~5.33:1).
  * References:
  * - new-map-displays-spotted-on-the-1-line-v0-29a2z8egp8ff1.webp (1 Line in-transit)
  * - stb-s700-pims-shared-spine-IMG_8108.jpeg (shared spine in-transit)
  * - wm-s700-259b-pims-2line.jpg (2 Line East in-transit)
+ * - user-s700-pims-1line-uw.jpg (1 Line SB shared spine, UW active, no airplane icon)
  * - YouTube 9DIyS097BnQ (Dec 5, 2026, South Bay Transit Videos, 1080p60):
  *   - Slim dark header bar (~20% of LCD height); lower strip (~80%).
- *   - Full-height left teal `EXIT` overlay (`←` / `→`; `23%` of `4.8:1` ≈ `1.10:1`;
+ *   - Full-height left teal `EXIT` overlay (`←` / `→`; `23%` of `16:3` ≈ `1.23:1`;
  *     video estimate `~20.2–20.5%`) on `INCOMING_AT` / `STOPPED_AT`; header text fades out,
  *     underlying 3-stop strip stays fixed.
- *   - Full-height right `Please Hold On` overlay (`23%` of `4.8:1` ≈ `1.10:1`;
+ *   - Full-height right `Please Hold On` overlay (`23%` of `16:3` ≈ `1.23:1`;
  *     video estimate `~20.2–20.5%`) during `IN_TRANSIT_TO`; header text remains visible,
  *     underlying 3-stop strip stays fixed.
  *   - Line-colored capsule borders (`#28813f` 1L / `#007cad` 2L).
@@ -445,7 +446,7 @@ export function S2OverheadLcdPims({
         </div>
       </div>
 
-      {/* Left full-height teal EXIT overlay (23% of 4.8:1 = ~1.10:1; 9DIyS097BnQ) */}
+      {/* Left full-height teal EXIT overlay (23% of 16:3 = ~1.23:1; 9DIyS097BnQ) */}
       {showExitPanel ? (
         <div
           className="pointer-events-none absolute inset-y-0 left-0 z-20 flex flex-col items-center justify-center text-white"
@@ -494,7 +495,7 @@ export function S2OverheadLcdPims({
         </div>
       ) : null}
 
-      {/* Right full-height Please Hold On overlay (23% of 4.8:1 = ~1.10:1; 9DIyS097BnQ @ 0:31) */}
+      {/* Right full-height Please Hold On overlay (23% of 16:3 = ~1.23:1; 9DIyS097BnQ @ 0:31) */}
       {showHoldOnCard ? (
         <div
           className="pointer-events-none absolute inset-y-0 right-0 z-20 flex flex-col items-center justify-between text-[#333333]"

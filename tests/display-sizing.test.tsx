@@ -167,7 +167,7 @@ describe('ScreenBezel display sizing invariant', () => {
     ];
 
     const { rerender } = render(
-      <ScreenBezel label="S700 LCD" aspectRatio="24 / 5">
+      <ScreenBezel label="S700 LCD" aspectRatio="16 / 3">
         <S2OverheadLcdPims
           snapshot={baseSnapshot}
           stops={STOPS}
@@ -179,13 +179,13 @@ describe('ScreenBezel display sizing invariant', () => {
     const viewport = getViewport(screen.getByRole('button', { name: 'Expand S700 LCD' }));
     const initialW = viewport.style.width;
     const initialH = viewport.style.height;
-    // Inner content box: 800 x 200; height-constrained at 24:5 (4.8:1) -> 800 x 166
+    // Inner content box: 800 x 200; width-constrained at 16:3 (5.33:1) -> 800 x 150
     expect(initialW).toBe('800px');
-    expect(initialH).toBe('166px');
+    expect(initialH).toBe('150px');
 
     for (const st of states) {
       rerender(
-        <ScreenBezel label="S700 LCD" aspectRatio="24 / 5">
+        <ScreenBezel label="S700 LCD" aspectRatio="16 / 3">
           <S2OverheadLcdPims
             snapshot={{ ...baseSnapshot, ...st.patch }}
             stops={STOPS}
@@ -208,13 +208,13 @@ describe('ScreenBezel display sizing invariant', () => {
       expect(colWidths, `${st.name} node strip columns`).toEqual(['26%', '48%', '26%']);
     }
 
-    // Confirm both video-matched (23% of 4.8:1 = ~1.10:1) overlays render as absolute overlays
+    // Confirm both video-matched (23% of 16:3 = ~1.23:1) overlays render as absolute overlays
     const exitOverlay = screen.getByLabelText('Exit both sides');
     expect(exitOverlay).toHaveClass('absolute', 'inset-y-0', 'left-0', 'z-20');
     expect(exitOverlay.style.width).toBe('23%');
 
     rerender(
-      <ScreenBezel label="S700 LCD" aspectRatio="24 / 5">
+      <ScreenBezel label="S700 LCD" aspectRatio="16 / 3">
         <S2OverheadLcdPims
           snapshot={{
             ...baseSnapshot,
@@ -294,12 +294,12 @@ describe('HomePage layout isolation invariants', () => {
     expect(drawer).toBeInTheDocument();
     expect(drawer).toHaveClass('absolute', 'top-0', 'right-0', 'bottom-0', 'z-30');
 
-    // Every onboard display bezel viewport stays locked at 800x166 (24/5 inside 800x200)
+    // Every onboard display bezel viewport stays locked at 800x150 (16/3 inside 800x200)
     const lcdViewport = getViewport(
       screen.getByRole('button', { name: /Expand S700 Overhead LCD/i }),
     );
     expect(lcdViewport.style.width).toBe('800px');
-    expect(lcdViewport.style.height).toBe('166px');
+    expect(lcdViewport.style.height).toBe('150px');
   });
 
   it('mounts PlatformPimsBoard outside <main> and outside the h-dvh onboard stage', () => {

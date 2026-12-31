@@ -517,7 +517,7 @@ export default function HomePage() {
                     subtitle={
                       trainView.variant === 'pims' ? 'Jelly Beans · 3-stop' : '4-stop'
                     }
-                    aspectRatio="24 / 5"
+                    aspectRatio="16 / 3"
                   >
                     {trainView.variant === 'pims' ? (
                       <S2OverheadLcdPims
