@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import routesJson from '@/data/generated/routes.json';
 import { PlatformPimsBoard } from '@/components/screens/platform/PlatformPimsBoard';
 import { S2OverheadLcdPims } from '@/components/screens/series-2';
@@ -46,6 +46,7 @@ const baseSnapshot: TrainSnapshot = {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 describe('Official Sound Transit color tokens', () => {
@@ -107,10 +108,18 @@ describe('S2OverheadLcdPims colors and overlay behavior', () => {
     expect(activePill.getAttribute('style')).toMatch(/border:.*(#28813f|rgb\(40,\s*129,\s*63\))/i);
   });
 
-  it('cycles Please Hold On ON at 0.2 and 0.6 and OFF at 0.4 and 0.8 during IN_TRANSIT_TO', () => {
+  it('shows Please Hold On 3s after door close / EXIT clears and hides it after 5s', () => {
+    vi.useFakeTimers();
+
     const { container, rerender } = render(
       <S2OverheadLcdPims
-        snapshot={{ ...baseSnapshot, progressToNextStop: 0.2 }}
+        snapshot={{
+          ...baseSnapshot,
+          phase: 'STOPPED_AT',
+          doorSide: 'left',
+          doorsOpen: true,
+          doorState: 'open',
+        }}
         stops={STOPS}
         stationMeta={STATION_META}
       />,
@@ -134,33 +143,75 @@ describe('S2OverheadLcdPims colors and overlay behavior', () => {
       }
     };
 
-    checkHoldOnVisible(true);
-
+    // Doors closing -> EXIT still on, Hold On off
     rerender(
       <S2OverheadLcdPims
-        snapshot={{ ...baseSnapshot, progressToNextStop: 0.4 }}
+        snapshot={{
+          ...baseSnapshot,
+          phase: 'STOPPED_AT',
+          doorSide: 'left',
+          doorsOpen: false,
+          doorState: 'closing',
+        }}
         stops={STOPS}
         stationMeta={STATION_META}
       />,
     );
     checkHoldOnVisible(false);
 
+    // Doors closed, departing into IN_TRANSIT_TO -> wait 3s
     rerender(
       <S2OverheadLcdPims
-        snapshot={{ ...baseSnapshot, progressToNextStop: 0.6 }}
+        snapshot={{
+          ...baseSnapshot,
+          phase: 'IN_TRANSIT_TO',
+          doorsOpen: false,
+          doorState: 'closed',
+        }}
         stops={STOPS}
         stationMeta={STATION_META}
       />,
     );
+    checkHoldOnVisible(false);
+
+    act(() => {
+      vi.advanceTimersByTime(2_999);
+    });
+    checkHoldOnVisible(false);
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     checkHoldOnVisible(true);
 
+    // Lasts 5s (still visible at +4.999s, gone at +5.000s)
+    act(() => {
+      vi.advanceTimersByTime(4_999);
+    });
+    checkHoldOnVisible(true);
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    checkHoldOnVisible(false);
+
+    // Switching directly to a different train already in transit must NOT trigger Hold On
     rerender(
       <S2OverheadLcdPims
-        snapshot={{ ...baseSnapshot, progressToNextStop: 0.8 }}
+        snapshot={{
+          ...baseSnapshot,
+          id: 'other-train',
+          phase: 'IN_TRANSIT_TO',
+          doorsOpen: false,
+          doorState: 'closed',
+        }}
         stops={STOPS}
         stationMeta={STATION_META}
       />,
     );
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
     checkHoldOnVisible(false);
   });
 

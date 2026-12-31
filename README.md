@@ -4,12 +4,14 @@ Fleet-accurate Sound Transit Link passenger information display simulator coveri
 
 Built with Next.js 16 (App Router, Turbopack, Cache Components, Partial Prefetching), React 19, Tailwind CSS v4, and TypeScript.
 
+This is a best-effort recreation built from online videos, photos, and my own in-person observations—no official specs from Sound Transit were used.
+
 ## Fleet Views & Displays
 
 Switch between fleet families and display suites in the toolbar (or click any bezel to open an expandable lightbox view; press `Esc` to close):
 
 ### Series 2 — Siemens S700 (`PIMS` / `Classic`)
-- **Overhead LCD (`16:3` ≈ `5.33:1`):** `PIMS` (jelly-bean 3-stop with symmetric `26% | 48% | 26%` strip, fixed `23%` left teal `EXIT ←/→` overlay, and cycling `23%` right yellow `Please Hold On` overlay) or `Classic` (4-stop)
+- **Overhead LCD (`16:3` ≈ `5.33:1`):** `PIMS` (jelly-bean 3-stop with symmetric `26% | 48% | 26%` strip, fixed `23%` left green `EXIT ←/→` overlay, and `23%` right yellow `Please Hold On` overlay shown 3s after door close / `EXIT` clears for 5s) or `Classic` (4-stop)
 - **Interior Side-Wall LED (`96:11`)** and **Side Exterior LED (`96:14`)**
 - **Front Exterior LED (`73:10`)** with leading (amber) / trailing (red) cab marker bars (`112×16` matrix + outer marker bars)
 - **Run # LED (`21:11`, 3-digit)** and **Door Jamb LEDs (`4:3`, blue closed / `~2.0 Hz` hard-blinking green opening / green open / `~2.0 Hz` hard-blinking red closing)**
@@ -118,7 +120,7 @@ Core line and UI colors follow Sound Transit's published brand/GTFS palette, whi
 | **Service Alert Yellow (`Hi-Lite Yellow`)** | `#ffb819` *(PMS 1235 C)* | Official Sound Transit |
 | **Amber LED Primary (`Line Yellow`)** | `#f5a623` | Official Sound Transit |
 | **Dark Charcoal / Neutral Base** | `#333333` / `#f5f5f5` | Official Sound Transit |
-| **S700 PIMS `EXIT` Overlay (`Wave Green / Teal`)** | `#008281` *(PMS 3298 C)* | Official Sound Transit |
+| **S700 PIMS `EXIT` Overlay** | `#0d7b42` | Ratio-derived from `9DIyS097BnQ` linear `EXIT / 1L` × `#28813f` *(unverified vs. vendor stylesheet)* |
 | **S700 PIMS Header / `Please Hold On`** | `#1f2833` / `#faea91` | Video-calibrated estimates *(unverified vs. vendor stylesheet)* |
 
 ## Notes

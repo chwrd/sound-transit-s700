@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LineId, S2OverheadLcdProps, StationMeta, StopData } from '@/lib/types';
 import { LINE_BULLET_HEX, LineBullet } from '@/components/screens/shared';
 
@@ -184,6 +184,10 @@ function HoldOnStrapIcon() {
   );
 }
 
+// UNVERIFIED: rider-observed timing (3s delay after door close / EXIT clears, 5s duration).
+const HOLD_ON_DELAY_MS = 3_000;
+const HOLD_ON_DURATION_MS = 5_000;
+
 export function S2OverheadLcdPims({
   snapshot,
   stops,
@@ -222,14 +226,84 @@ export function S2OverheadLcdPims({
   const showExitPanel =
     (snapshot.phase === 'INCOMING_AT' || snapshot.phase === 'STOPPED_AT') &&
     snapshot.doorSide !== 'none';
-  // Video-verified cycling (9DIyS097BnQ @ 0:29-0:38): `Please Hold On` toggles ON/OFF
-  // during IN_TRANSIT_TO. Exact durations/cadence remain UNVERIFIED.
-  const showHoldOnCard =
-    !showExitPanel &&
+
+  const isStoppedOrClosing =
+    showExitPanel ||
+    snapshot.phase === 'STOPPED_AT' ||
+    snapshot.doorsOpen ||
+    snapshot.doorState === 'closing';
+  const isDoorClosedTransit =
+    !isStoppedOrClosing &&
     snapshot.phase === 'IN_TRANSIT_TO' &&
-    ((snapshot.progressToNextStop >= 0.14 && snapshot.progressToNextStop < 0.3) ||
-      (snapshot.progressToNextStop >= 0.52 && snapshot.progressToNextStop < 0.68)) &&
     Boolean(prevNode && activeNode);
+
+  const [holdOnState, setHoldOnState] = useState<{
+    trainId: string;
+    stopId: string;
+    visible: boolean;
+  }>({ trainId: '', stopId: '', visible: false });
+  const prevWasStoppedOrExitRef = useRef<boolean>(false);
+  const prevTrainIdRef = useRef<string>(snapshot.id);
+
+  // Trigger `Please Hold On` 3s after doors close / EXIT clears, lasting 5s.
+  // Exact Televic timing remains UNVERIFIED vs. vendor spec.
+  useEffect(() => {
+    if (prevTrainIdRef.current !== snapshot.id) {
+      prevTrainIdRef.current = snapshot.id;
+      prevWasStoppedOrExitRef.current = isStoppedOrClosing;
+      const clearTimer = window.setTimeout(() => {
+        setHoldOnState((prev) =>
+          prev.visible ? { trainId: '', stopId: '', visible: false } : prev,
+        );
+      }, 0);
+      return () => window.clearTimeout(clearTimer);
+    }
+
+    if (isStoppedOrClosing) {
+      prevWasStoppedOrExitRef.current = true;
+      const clearTimer = window.setTimeout(() => {
+        setHoldOnState((prev) =>
+          prev.visible ? { trainId: '', stopId: '', visible: false } : prev,
+        );
+      }, 0);
+      return () => window.clearTimeout(clearTimer);
+    }
+
+    if (!isDoorClosedTransit || !prevWasStoppedOrExitRef.current) {
+      return;
+    }
+
+    prevWasStoppedOrExitRef.current = false;
+    const triggeredTrainId = snapshot.id;
+    const triggeredStopId = snapshot.nextStopId;
+
+    const showTimer = window.setTimeout(() => {
+      setHoldOnState({
+        trainId: triggeredTrainId,
+        stopId: triggeredStopId,
+        visible: true,
+      });
+    }, HOLD_ON_DELAY_MS);
+
+    const hideTimer = window.setTimeout(() => {
+      setHoldOnState((prev) =>
+        prev.trainId === triggeredTrainId && prev.stopId === triggeredStopId
+          ? { ...prev, visible: false }
+          : prev,
+      );
+    }, HOLD_ON_DELAY_MS + HOLD_ON_DURATION_MS);
+
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [isDoorClosedTransit, isStoppedOrClosing, snapshot.id, snapshot.nextStopId]);
+
+  const showHoldOnCard =
+    isDoorClosedTransit &&
+    holdOnState.visible &&
+    holdOnState.trainId === snapshot.id &&
+    holdOnState.stopId === snapshot.nextStopId;
 
   return (
     <div

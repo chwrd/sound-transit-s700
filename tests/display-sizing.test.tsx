@@ -104,6 +104,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -213,19 +214,24 @@ describe('ScreenBezel display sizing invariant', () => {
     expect(exitOverlay).toHaveClass('absolute', 'inset-y-0', 'left-0', 'z-20');
     expect(exitOverlay.style.width).toBe('23%');
 
+    vi.useFakeTimers();
     rerender(
       <ScreenBezel label="S700 LCD" aspectRatio="16 / 3">
         <S2OverheadLcdPims
           snapshot={{
             ...baseSnapshot,
             phase: 'IN_TRANSIT_TO',
-            progressToNextStop: 0.2,
+            doorsOpen: false,
+            doorState: 'closed',
           }}
           stops={STOPS}
           stationMeta={STATION_META}
         />
       </ScreenBezel>,
     );
+    act(() => {
+      vi.advanceTimersByTime(3_000);
+    });
     const holdOnOverlay = screen.getByText('Please Hold On').parentElement!;
     expect(holdOnOverlay).toHaveClass('absolute', 'inset-y-0', 'right-0', 'z-20');
     expect(holdOnOverlay.style.width).toBe('23%');
