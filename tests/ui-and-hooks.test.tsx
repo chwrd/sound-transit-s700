@@ -385,9 +385,9 @@ describe('useLiveTrain', () => {
     expect(result.current.activeSnapshot?.id).toBe('live-speed-1');
     expect(result.current.activeSnapshot?.speedMph).toBeUndefined();
 
-    // Next 12s poll receives moved coordinates 15s later -> ~30 mph GPS estimate
+    // Next 6s poll receives moved coordinates 15s later -> ~30 mph GPS estimate
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(12_000);
+      await vi.advanceTimersByTimeAsync(6_000);
     });
     expect(result.current.activeSnapshot?.speedMph).toBe(30);
     expect(result.current.activeSnapshot?.speedSource).toBe('estimated');
@@ -521,7 +521,7 @@ describe('useLiveTrain', () => {
     expect(result.current.activeSnapshot?.id).toBe('train-b');
     expect(result.current.suggestedSeries).toBe('series1');
 
-    // Fresh /api/train/train-b detail call fires immediately without waiting 12s
+    // Fresh /api/train/train-b detail call fires immediately without waiting 6s
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10);
     });
@@ -659,7 +659,6 @@ describe('useLiveTrain', () => {
     const trainC = makeTrain('train-c', '299', 0.3);
 
     let resolveStaleA!: (res: Response) => void;
-    let firstDetailA = true;
     const fetchMock = vi.fn((input: string | URL | Request) => {
       const url = String(input);
       if (url === '/api/trains?line=1') {
@@ -672,12 +671,6 @@ describe('useLiveTrain', () => {
         );
       }
       if (url === '/api/train/train-a') {
-        if (firstDetailA) {
-          firstDetailA = false;
-          return Promise.resolve(
-            Response.json({ train: trainA, mode: 'live', updatedAt: '2026-12-28T20:00:00.000Z' }),
-          );
-        }
         return new Promise<Response>((resolve) => {
           resolveStaleA = resolve;
         });
@@ -743,6 +736,101 @@ describe('useLiveTrain', () => {
     expect(result.current.activeSnapshot?.id).toBe('train-c');
     expect(result.current.activeSnapshot?.progressToNextStop).toBe(0.3);
     expect(result.current.error).toBeNull();
+  });
+
+  it('skips redundant detail fetches on routine polls and pauses while tab is hidden', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        trains: [
+          {
+            id: 'train-a',
+            vehicleId: '250',
+            carNumber: '250',
+            lineId: '1',
+            routeId: '100479',
+            direction: 'NB',
+            headsign: 'Lynnwood City Center',
+            originStopId: 'S07',
+            terminusStopId: 'N23',
+            phase: 'IN_TRANSIT_TO',
+            currentStopId: 'C03',
+            nextStopId: 'N03',
+            currentStopIndex: 16,
+            totalStops: 27,
+            progressToNextStop: 0.4,
+            doorSide: 'left',
+            doorsOpen: false,
+            etas: [],
+            alerts: [],
+            transfers: [],
+            isSimulated: false,
+            timestamp: '2026-12-28T20:00:00.000Z',
+          },
+        ],
+        mode: 'live',
+        updatedAt: '2026-12-28T20:00:00.000Z',
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const visibilityDescriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    let visibilityState: DocumentVisibilityState = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => visibilityState,
+    });
+
+    try {
+      renderHook(() =>
+        useLiveTrain({ enabled: true, lineId: '1', selectedTrainId: null }),
+      );
+
+      // Initial poll calls /api/trains only (no redundant /api/train/[id])
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/trains?line=1',
+        expect.objectContaining({ cache: 'no-store' }),
+      );
+
+      // Advance 6s -> second poll fires
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // Hide tab -> no polls fire while hidden
+      visibilityState = 'hidden';
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // Restore tab visibility -> immediately refreshes and resumes 6s polling
+      visibilityState = 'visible';
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+    } finally {
+      if (visibilityDescriptor) {
+        Object.defineProperty(document, 'visibilityState', visibilityDescriptor);
+      } else {
+        delete (document as unknown as Record<string, unknown>).visibilityState;
+      }
+    }
   });
 });
 

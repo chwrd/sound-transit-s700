@@ -23,7 +23,7 @@ export const ST_TRIP_UPDATES_URL =
   'https://feeds.soundtransit.org/trip_updates.pb';
 export const ST_ALERTS_URL =
   'https://s3.amazonaws.com/st-service-alerts-prod/alerts_pb.json';
-export const API_CACHE_CONTROL = 's-maxage=10, stale-while-revalidate=20';
+export const API_CACHE_CONTROL = 's-maxage=4, stale-while-revalidate=6';
 
 interface GtfsLookup {
   childStopToParent: Record<string, string>;

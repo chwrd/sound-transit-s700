@@ -28,7 +28,7 @@ Switch between fleet families and display suites in the toolbar (or click any be
 
 ## Modes
 
-- **Live Mode (default):** Polls server-side API routes every 12 seconds for keyless Sound Transit GTFS-RT protobuf telemetry (`vehicle_positions.pb` and `trip_updates.pb`) and service alerts (`alerts_pb.json`), shows each train's current/last station in the train selector, estimates live speed (`~mph`) from consecutive GPS coordinates (since Sound Transit omits `position.speed`), and auto-selects Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle/car IDs when inferable.
+- **Live Mode (default):** Polls `/api/trains` every 6 seconds (pausing automatically while the tab is hidden) for keyless Sound Transit GTFS-RT protobuf telemetry (`vehicle_positions.pb` and `trip_updates.pb`) and service alerts (`alerts_pb.json`), shows each train's current/last station in the train selector, estimates live speed (`~mph`) from consecutive GPS coordinates (since Sound Transit omits `position.speed`), and auto-selects Series 1 (`100–199`) or Series 2 (`200–399`) from vehicle/car IDs when inferable.
 - **Sim Mode:** Runs locally with **14 seeded trains** — 7 on the **1 Line** (`034`, `005`, `054`, `012`, `041`, `019`, `027`) and 7 on the **2 Line** (`036`, `053`, `065`, `042`, `058`, `049`, `071`), including S700 and S1 Refurbish cars (`110`, `113`), termini, SeaTac Airport, and side/island platforms — with no API key required. Stops automatically cycle doors through `opening → open → closing → closed`. The overlay **Debug** drawer (right edge, never shrinks displays) exposes train selection, playback/speed, stop scrub, direction toggle, phase override, delay offset, Run #, cab markers (S2 & S1 Refurbish), LED bloom, door state/side (when equipped), and platform alerts.
 
 ## Getting Started
@@ -65,7 +65,7 @@ Live Mode reads Sound Transit's public GTFS-Realtime feeds directly on the serve
 
 ## API Routes
 
-All API routes are dynamic (`connection()`) and return `Cache-Control: s-maxage=10, stale-while-revalidate=20`.
+All API routes are dynamic (`connection()`) and return `Cache-Control: s-maxage=4, stale-while-revalidate=6`.
 
 - `GET /api/trains?line=1|2` — Live train snapshots normalized from Sound Transit GTFS-RT `vehicle_positions.pb` and `trip_updates.pb` with line alerts (`502` on upstream failure).
 - `GET /api/train/[id]` — Live snapshot for a single train by snapshot ID, vehicle/car ID, or trip ID (`404` if not found, `502` on upstream error).
@@ -126,4 +126,4 @@ Core line and UI colors follow Sound Transit's published brand/GTFS palette, whi
 ## Notes
 
 - Generated route data covers **39 total stops** across the **1 Line** (27 stops: Federal Way Downtown – Lynnwood City Center) and **2 Line** (26 stops: Downtown Redmond – Lynnwood City Center), including **14 shared spine stops** (with Pinehurst infill at NE 130th St).
-- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `96` tests).
+- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `97` tests).

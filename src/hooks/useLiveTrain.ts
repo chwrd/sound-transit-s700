@@ -11,7 +11,7 @@ import {
   type TrainsApiResponse,
 } from '@/lib/types';
 
-const POLL_INTERVAL_MS = 12_000;
+const POLL_INTERVAL_MS = 6_000;
 
 export interface UseLiveTrainOptions {
   enabled: boolean;
@@ -43,7 +43,6 @@ export function useLiveTrain({
   const [statusCode, setStatusCode] = useState<number | null>(null);
   const [stale, setStale] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const selectedIdRef = useRef<string | null>(selectedTrainId);
   const speedTrackerRef = useRef<SpeedTracker | null>(null);
   const detailReqSeqRef = useRef(0);
 
@@ -76,10 +75,6 @@ export function useLiveTrain({
       speedSource: estimate.speedSource,
     };
   }, []);
-
-  useEffect(() => {
-    selectedIdRef.current = selectedTrainId;
-  }, [selectedTrainId]);
 
   const fetchTrainDetail = useCallback(
     async (trainId: string, signal?: AbortSignal) => {
@@ -145,23 +140,13 @@ export function useLiveTrain({
         }
 
         const list = (payload?.trains ?? []).map(applyClientSpeedEstimate);
+        detailReqSeqRef.current += 1;
         setTrains(list);
+        setDetailTrain(null);
         setStatusCode(res.status);
         setError(payload?.error ?? null);
         setStale(Boolean(payload?.stale));
         setUpdatedAt(payload?.updatedAt ?? null);
-
-        const desiredId =
-          selectedIdRef.current && list.some((t) => t.id === selectedIdRef.current)
-            ? selectedIdRef.current
-            : list[0]?.id ?? null;
-
-        if (desiredId) {
-          await fetchTrainDetail(desiredId, signal);
-        } else {
-          detailReqSeqRef.current += 1;
-          setDetailTrain(null);
-        }
       } catch (err) {
         if ((err as Error)?.name === 'AbortError' || signal?.aborted) return;
         setError(err instanceof Error ? err.message : 'Unable to reach live telemetry API.');
@@ -172,7 +157,7 @@ export function useLiveTrain({
         }
       }
     },
-    [enabled, lineId, applyClientSpeedEstimate, fetchTrainDetail],
+    [enabled, lineId, applyClientSpeedEstimate],
   );
 
   // Immediately refresh detail telemetry when user switches the tracked train.
@@ -196,18 +181,48 @@ export function useLiveTrain({
     }
 
     const controller = new AbortController();
-    const initialTimer = window.setTimeout(() => {
-      void fetchLive(controller.signal);
-    }, 0);
+    let initialTimer: number | undefined;
+    let pollTimer: number | undefined;
 
-    const timer = window.setInterval(() => {
-      void fetchLive(controller.signal);
-    }, POLL_INTERVAL_MS);
+    const stopPolling = () => {
+      if (initialTimer !== undefined) {
+        window.clearTimeout(initialTimer);
+        initialTimer = undefined;
+      }
+      if (pollTimer !== undefined) {
+        window.clearInterval(pollTimer);
+        pollTimer = undefined;
+      }
+    };
+
+    const startPolling = () => {
+      stopPolling();
+      initialTimer = window.setTimeout(() => {
+        void fetchLive(controller.signal);
+      }, 0);
+      pollTimer = window.setInterval(() => {
+        void fetchLive(controller.signal);
+      }, POLL_INTERVAL_MS);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        stopPolling();
+      } else {
+        startPolling();
+      }
+    };
+
+    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+      startPolling();
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       controller.abort();
-      window.clearTimeout(initialTimer);
-      window.clearInterval(timer);
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [enabled, fetchLive]);
 
