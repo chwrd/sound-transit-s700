@@ -104,6 +104,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -393,19 +394,21 @@ describe('HomePage fleet grids and live mode auto-suggestion', () => {
       }),
     );
 
+    const flushTicks = async (steps = 3) => {
+      for (let i = 0; i < steps; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(10);
+        });
+      }
+    };
+
     render(<HomePage />);
     // Defaults to Live mode without needing to click the Live button
     expect(
       screen.getByRole('button', { name: /^Live$/i }),
     ).toHaveAttribute('aria-pressed', 'true');
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10);
-    });
-    // Flush the follow-up setTimeout(0) used by HomePage's auto-series effect
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10);
-    });
+    await flushTicks(4);
 
     // Live train selector includes the current/last station name
     expect(
@@ -482,9 +485,11 @@ describe('HomePage fleet grids and live mode auto-suggestion', () => {
     render(<HomePage />);
     const gtfs = document.getElementById('gtfs-data')!;
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10);
-    });
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+    }
     expect(within(gtfs).getByText('live-1-287')).toBeInTheDocument();
     expect(within(gtfs).getByText('Run 24')).toBeInTheDocument();
     expect(within(gtfs).getByText('TRIP_287')).toBeInTheDocument();
@@ -514,5 +519,119 @@ describe('HomePage fleet grids and live mode auto-suggestion', () => {
     expect(upcomingRegion.className).toContain('overflow-y-auto');
     expect(within(upcomingRegion).getAllByRole('listitem')).toHaveLength(27);
     expect(within(upcomingRegion).getByText('Federal Way Downtown')).toBeInTheDocument();
+  });
+
+  it('restores the previously tracked live or sim train on reload', async () => {
+    vi.useFakeTimers();
+    const live2Train1: TrainSnapshot = {
+      ...sampleSnapshot,
+      id: 'live-2-201',
+      vehicleId: '201',
+      carNumber: '201',
+      lineId: '2',
+      routeId: '2LINE',
+      runNumber: '31',
+      tripId: 'TRIP_201',
+      currentStopId: 'E15',
+      nextStopId: 'E17',
+    };
+    const live2Train2: TrainSnapshot = {
+      ...sampleSnapshot,
+      id: 'live-2-255',
+      vehicleId: '255',
+      carNumber: '255',
+      lineId: '2',
+      routeId: '2LINE',
+      runNumber: '52',
+      tripId: 'TRIP_255',
+      currentStopId: 'E17',
+      nextStopId: 'E19',
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.includes('line=2')) {
+          return Response.json({
+            trains: [live2Train1, live2Train2],
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:00.000Z',
+          });
+        }
+        if (url.includes('live-2-255')) {
+          return Response.json({
+            train: live2Train2,
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:01.000Z',
+          });
+        }
+        return Response.json({
+          trains: [],
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:00.000Z',
+        });
+      }),
+    );
+
+    const flushTicks = async (steps = 3) => {
+      for (let i = 0; i < steps; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(10);
+        });
+      }
+    };
+
+    const first = render(<HomePage />);
+    await flushTicks();
+
+    // Switch to 2 Line and pick live-2-255
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Select Link line' })).getByRole(
+        'button',
+        { name: /^2 Line$/i },
+      ),
+    );
+    await flushTicks();
+    fireEvent.change(screen.getByLabelText('Select train run'), {
+      target: { value: 'live-2-255' },
+    });
+    await flushTicks();
+    first.unmount();
+
+    // Reload -> restores 2 Line + live-2-255
+    const second = render(<HomePage />);
+    await flushTicks();
+    const gtfs2 = document.getElementById('gtfs-data')!;
+    expect(
+      within(screen.getByRole('group', { name: 'Select Link line' })).getByRole(
+        'button',
+        { name: /^2 Line$/i },
+      ),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(within(gtfs2).getByText('live-2-255')).toBeInTheDocument();
+    expect(within(gtfs2).getByText('Run 52')).toBeInTheDocument();
+
+    // Now switch to Sim and pick sim-2-042, then reload
+    fireEvent.click(screen.getByRole('button', { name: /^Sim$/i }));
+    fireEvent.change(screen.getByLabelText('Select train run'), {
+      target: { value: 'sim-2-042' },
+    });
+    second.unmount();
+
+    render(<HomePage />);
+    await flushTicks();
+    const gtfs3 = document.getElementById('gtfs-data')!;
+    expect(screen.getByRole('button', { name: /^Sim$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(
+      within(screen.getByRole('group', { name: 'Select Link line' })).getByRole(
+        'button',
+        { name: /^2 Line$/i },
+      ),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(within(gtfs3).getByText('sim-2-042')).toBeInTheDocument();
   });
 });

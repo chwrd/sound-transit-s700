@@ -104,6 +104,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -136,6 +137,34 @@ describe('ScreenBezel display sizing invariant', () => {
     });
     expect(viewport.style.width).toBe('400px');
     expect(viewport.style.height).toBe('100px');
+  });
+
+  it('fits the expanded preview modal to its container without overflowing or using fallback sizing', () => {
+    mockStageRect = { width: 800, height: 100 };
+    render(
+      <ScreenBezel label="Preview LCD" aspectRatio="16 / 3">
+        <div className="h-full w-full overflow-hidden">LCD</div>
+      </ScreenBezel>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Preview LCD' }));
+    const dialog = screen.getByRole('dialog', { name: 'Preview LCD expanded view' });
+    const modalViewport = dialog.querySelector('[class*="container-type:size"]') as HTMLElement;
+    const modalStage = modalViewport.parentElement!;
+
+    expect(modalStage).toHaveClass('overflow-hidden');
+    expect(modalStage).not.toHaveClass('animate-modal-stage-in');
+    // Height-constrained 800 x 100 at 16:3 -> 533 x 100 (NOT width: 100% / 800px)
+    expect(modalViewport.style.width).toBe('533px');
+    expect(modalViewport.style.height).toBe('100px');
+
+    // Resizing modal stage updates fitted dimensions cleanly
+    mockStageRect = { width: 480, height: 300 };
+    act(() => {
+      for (const cb of resizeCallbacks) cb();
+    });
+    expect(modalViewport.style.width).toBe('480px');
+    expect(modalViewport.style.height).toBe('90px');
   });
 
   it('keeps S2OverheadLcdPims viewport pixels identical across transit, Hold On, and EXIT states', () => {

@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface ScreenBezelProps {
   label: string;
@@ -21,10 +24,15 @@ function parseAspectRatio(ratioStr: string): number {
   return 16 / 9;
 }
 
-function useFittedSize(ratio: number, ref: React.RefObject<HTMLDivElement | null>) {
+function useFittedSize(
+  ratio: number,
+  ref: React.RefObject<HTMLDivElement | null>,
+  active = true,
+) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    if (!active) return;
     const el = ref.current;
     if (!el) return;
 
@@ -45,16 +53,21 @@ function useFittedSize(ratio: number, ref: React.RefObject<HTMLDivElement | null
         h = availH;
         w = h * ratio;
       }
-      setSize({ width: Math.floor(w), height: Math.floor(h) });
+      const next = { width: Math.floor(w), height: Math.floor(h) };
+      setSize((prev) =>
+        prev && prev.width === next.width && prev.height === next.height
+          ? prev
+          : next,
+      );
     };
 
     compute();
     const ro = new ResizeObserver(compute);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ratio, ref]);
+  }, [ratio, ref, active]);
 
-  return size;
+  return active ? size : null;
 }
 
 export function ScreenBezel({
@@ -70,8 +83,8 @@ export function ScreenBezel({
   const modalStageRef = useRef<HTMLDivElement | null>(null);
 
   const ratio = useMemo(() => parseAspectRatio(aspectRatio), [aspectRatio]);
-  const fitted = useFittedSize(ratio, stageRef);
-  const modalFitted = useFittedSize(ratio, modalStageRef);
+  const fitted = useFittedSize(ratio, stageRef, true);
+  const modalFitted = useFittedSize(ratio, modalStageRef, expanded);
 
   useEffect(() => {
     if (!expanded) return;
@@ -151,7 +164,7 @@ export function ScreenBezel({
             style={
               fitted
                 ? { width: `${fitted.width}px`, height: `${fitted.height}px` }
-                : { aspectRatio, width: '100%', maxHeight: '100%' }
+                : { width: 0, height: 0, opacity: 0 }
             }
           >
             {children}
@@ -203,7 +216,7 @@ export function ScreenBezel({
 
           <div
             ref={modalStageRef}
-            className="animate-modal-stage-in studio-canvas flex flex-1 min-h-0 min-w-0 items-center justify-center rounded-2xl border border-white/[0.1] p-2.5 shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:p-6"
+            className="animate-modal-in studio-canvas flex flex-1 min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-white/[0.1] p-2.5 shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div
@@ -214,7 +227,7 @@ export function ScreenBezel({
                       width: `${modalFitted.width}px`,
                       height: `${modalFitted.height}px`,
                     }
-                  : { aspectRatio, width: '100%', maxHeight: '100%' }
+                  : { width: 0, height: 0, opacity: 0 }
               }
             >
               {children}

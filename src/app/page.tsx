@@ -29,6 +29,7 @@ import {
 import { useLiveTrain } from '@/hooks/useLiveTrain';
 import {
   ROUTES,
+  SIM_TRAINS,
   STATION_META,
   STOPS,
   useSimulatedTrain,
@@ -36,6 +37,41 @@ import {
 import type { AppMode, FleetSeries, LineId, TrainView } from '@/lib/types';
 
 const STOPS_BY_ID = Object.fromEntries(STOPS.map((s) => [s.id, s]));
+const TRACKED_TRAIN_STORAGE_KEY = 'sound-transit-tracked-train-v1';
+
+interface SavedTrackingState {
+  mode: AppMode;
+  lineId: LineId;
+  liveTrainId: string | null;
+  simTrainId: string;
+}
+
+function readSavedTrackingState(): Partial<SavedTrackingState> | null {
+  try {
+    const raw = window.sessionStorage.getItem(TRACKED_TRAIN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const result: Partial<SavedTrackingState> = {};
+    if (parsed.mode === 'live' || parsed.mode === 'sim') {
+      result.mode = parsed.mode;
+    }
+    if (parsed.lineId === '1' || parsed.lineId === '2') {
+      result.lineId = parsed.lineId;
+    }
+    if (typeof parsed.liveTrainId === 'string' && parsed.liveTrainId.trim().length > 0) {
+      result.liveTrainId = parsed.liveTrainId;
+    } else if (parsed.liveTrainId === null) {
+      result.liveTrainId = null;
+    }
+    if (typeof parsed.simTrainId === 'string' && parsed.simTrainId.trim().length > 0) {
+      result.simTrainId = parsed.simTrainId;
+    }
+    return result;
+  } catch {
+    return null;
+  }
+}
 
 function formatPacificClock(date: Date): string {
   return `${new Intl.DateTimeFormat('en-US', {
@@ -51,17 +87,63 @@ export default function HomePage() {
   const [mode, setMode] = useState<AppMode>('live');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [liveSelectedTrainId, setLiveSelectedTrainId] = useState<string | null>(null);
+  const [trackingReady, setTrackingReady] = useState(false);
   const [clockText, setClockText] = useState<string>('--:--:-- PT');
 
   // Track last train ID we auto-switched fleet series for, so manual toggles stay respected
   const lastAutoSeriesTrainIdRef = useRef<string | null>(null);
+  const hasRestoredTrackingRef = useRef(false);
 
   const sim = useSimulatedTrain(mode === 'sim');
   const live = useLiveTrain({
-    enabled: mode === 'live',
+    enabled: trackingReady && mode === 'live',
     lineId: sim.lineId,
     selectedTrainId: liveSelectedTrainId,
   });
+
+  const setSimLineId = sim.setLineId;
+  const setSimSelectedTrainId = sim.setSelectedTrainId;
+
+  // Restore last tracked train (mode, line, live/sim train ID) on reload without SSR mismatch
+  // or firing a wasted initial fetch for the default line before restore completes.
+  useEffect(() => {
+    if (hasRestoredTrackingRef.current) return;
+    const timer = window.setTimeout(() => {
+      hasRestoredTrackingRef.current = true;
+      const saved = readSavedTrackingState();
+      if (saved) {
+        if (saved.mode) setMode(saved.mode);
+        if (saved.lineId) setSimLineId(saved.lineId);
+        if (saved.liveTrainId !== undefined) {
+          setLiveSelectedTrainId(saved.liveTrainId);
+        }
+        if (saved.simTrainId) {
+          const seed = SIM_TRAINS.find((t) => t.id === saved.simTrainId);
+          if (seed && (!saved.lineId || seed.lineId === saved.lineId)) {
+            setSimSelectedTrainId(seed.id);
+          }
+        }
+      }
+      setTrackingReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [setSimLineId, setSimSelectedTrainId]);
+
+  // Persist tracked train whenever selection, line, or mode changes (after initial restore)
+  useEffect(() => {
+    if (!trackingReady) return;
+    try {
+      const payload: SavedTrackingState = {
+        mode,
+        lineId: sim.lineId,
+        liveTrainId: liveSelectedTrainId,
+        simTrainId: sim.selectedTrainId,
+      };
+      window.sessionStorage.setItem(TRACKED_TRAIN_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage errors (private browsing / quota)
+    }
+  }, [trackingReady, mode, sim.lineId, liveSelectedTrainId, sim.selectedTrainId]);
 
   // Safe client-only Pacific Time clock (no SSR new Date())
   useEffect(() => {

@@ -126,4 +126,4 @@ Core line and UI colors follow Sound Transit's published brand/GTFS palette, whi
 ## Notes
 
 - Generated route data covers **39 total stops** across the **1 Line** (27 stops: Federal Way Downtown – Lynnwood City Center) and **2 Line** (26 stops: Downtown Redmond – Lynnwood City Center), including **14 shared spine stops** (with Pinehurst infill at NE 130th St).
-- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `97` tests).
+- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `99` tests).
