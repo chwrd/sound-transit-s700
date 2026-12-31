@@ -130,6 +130,8 @@ export function useLiveTrain({
           payload = null;
         }
 
+        if (signal?.aborted) return;
+
         if (!res.ok) {
           setStatusCode(res.status);
           setError(
@@ -139,7 +141,6 @@ export function useLiveTrain({
                 : `Live feed returned HTTP ${res.status}.`),
           );
           setStale(Boolean(payload?.stale));
-          setLoading(false);
           return;
         }
 
@@ -162,11 +163,13 @@ export function useLiveTrain({
           setDetailTrain(null);
         }
       } catch (err) {
-        if ((err as Error)?.name === 'AbortError') return;
+        if ((err as Error)?.name === 'AbortError' || signal?.aborted) return;
         setError(err instanceof Error ? err.message : 'Unable to reach live telemetry API.');
         setStatusCode(null);
       } finally {
-        setLoading(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
       }
     },
     [enabled, lineId, applyClientSpeedEstimate, fetchTrainDetail],
@@ -213,16 +216,19 @@ export function useLiveTrain({
   const effectiveLoading = enabled ? loading : false;
 
   const lineTrains = trains.filter((t) => t.lineId === lineId);
+  const effectiveSelectedId = selectedTrainId
+    ? lineTrains.some((t) => t.id === selectedTrainId)
+      ? selectedTrainId
+      : lineTrains[0]?.id ?? selectedTrainId
+    : lineTrains[0]?.id ?? null;
   const matchingDetail =
-    selectedTrainId != null
-      ? detailTrain?.id === selectedTrainId && detailTrain.lineId === lineId
-        ? detailTrain
-        : null
-      : detailTrain && detailTrain.lineId === lineId
-        ? detailTrain
-        : null;
-  const selectedFromList = selectedTrainId
-    ? lineTrains.find((t) => t.id === selectedTrainId) ?? null
+    effectiveSelectedId != null &&
+    detailTrain?.id === effectiveSelectedId &&
+    detailTrain.lineId === lineId
+      ? detailTrain
+      : null;
+  const selectedFromList = effectiveSelectedId
+    ? lineTrains.find((t) => t.id === effectiveSelectedId) ?? null
     : null;
 
   const activeSnapshot =
@@ -233,7 +239,7 @@ export function useLiveTrain({
   );
 
   return {
-    trains,
+    trains: lineTrains,
     activeSnapshot,
     suggestedSeries,
     loading: effectiveLoading,

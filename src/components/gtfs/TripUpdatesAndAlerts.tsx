@@ -43,7 +43,12 @@ export function TripUpdatesAndAlerts({
           </span>
         </div>
 
-        <div className="drawer-scroll max-h-[380px] overflow-y-auto px-3 py-2.5 sm:px-4 sm:py-3">
+        <div
+          className="drawer-scroll flex-1 min-h-0 max-h-[420px] overflow-y-auto overscroll-contain px-3 py-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-sky-500/40 sm:px-4 sm:py-3"
+          tabIndex={0}
+          role="region"
+          aria-label="Upcoming stops list"
+        >
           {upcomingStops.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-500">
               No upcoming stop updates available for this train.

@@ -303,12 +303,18 @@ export interface UseSimulatedTrainResult {
   reset: () => void;
 }
 
+function formatRunForView(view: TrainView, seedRun: string): string {
+  return view.series === 'series1' && view.variant === 'original'
+    ? seedRun.slice(-2)
+    : seedRun;
+}
+
 export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
   const [trainView, setTrainViewState] = useState<TrainView>(DEFAULT_TRAIN_VIEW);
   const [showPlatform, setShowPlatform] = useState(false);
 
   const [lineId, setLineIdState] = useState<LineId>('1');
-  const [selectedTrainId, setSelectedTrainId] = useState<string>(SIM_TRAINS[0].id);
+  const [selectedTrainId, setSelectedTrainIdState] = useState<string>(SIM_TRAINS[0].id);
   const [trainStates, setTrainStates] = useState<Record<string, TrainRuntimeState>>(
     buildInitialTrainStates,
   );
@@ -349,13 +355,28 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     [activeSeed.runNumber],
   );
 
-  const setLineId = useCallback((nextLine: LineId) => {
-    setLineIdState(nextLine);
-    const firstForLine = SIM_TRAINS.find((t) => t.lineId === nextLine);
-    if (firstForLine) {
-      setSelectedTrainId(firstForLine.id);
-    }
-  }, []);
+  const setSelectedTrainId = useCallback(
+    (id: string) => {
+      setSelectedTrainIdState(id);
+      const seed = SIM_TRAINS.find((t) => t.id === id);
+      if (seed) {
+        setRunNumberOverride(formatRunForView(trainView, seed.runNumber));
+      }
+    },
+    [trainView],
+  );
+
+  const setLineId = useCallback(
+    (nextLine: LineId) => {
+      setLineIdState(nextLine);
+      const firstForLine = SIM_TRAINS.find((t) => t.lineId === nextLine);
+      if (firstForLine) {
+        setSelectedTrainIdState(firstForLine.id);
+        setRunNumberOverride(formatRunForView(trainView, firstForLine.runNumber));
+      }
+    },
+    [trainView],
+  );
 
   const advanceTrainOnePhase = useCallback(
     (seed: SimTrainSeed, prev: TrainRuntimeState): TrainRuntimeState => {
@@ -584,23 +605,43 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     ];
   }, [alertEnabled, alertSeverity, alertText, activeSeed.lineId]);
 
-  const etas: EtaEntry[] = useMemo(() => {
+  const segmentSeconds = route.segmentSeconds?.[currentState.direction];
+  const upcomingStops: EtaEntry[] = useMemo(() => {
     const result: EtaEntry[] = [];
-    for (let i = clampedIndex; i < totalStops && result.length < 6; i += 1) {
+    let cumSeconds = 0;
+
+    for (let i = clampedIndex; i < totalStops; i += 1) {
       const sid = stopIds[i];
       const stop = STOPS_BY_ID[sid];
       const meta = STATION_META[sid];
       const hops = i - clampedIndex;
+
+      if (hops === 0) {
+        if (effectivePhase === 'STOPPED_AT' || effectivePhase === 'INCOMING_AT') {
+          cumSeconds = 0;
+        } else {
+          const rawLeg = segmentSeconds?.[Math.max(0, clampedIndex - 1)];
+          const legSeconds = typeof rawLeg === 'number' && rawLeg > 0 ? rawLeg : 180;
+          cumSeconds = Math.max(15, Math.round((1 - progressToNextStop) * legSeconds));
+        }
+      } else {
+        const rawSeg = segmentSeconds?.[i - 1];
+        cumSeconds += typeof rawSeg === 'number' && rawSeg > 0 ? rawSeg : 180;
+      }
+
       const baseMinutes =
-        (effectivePhase === 'STOPPED_AT' || effectivePhase === 'INCOMING_AT') && hops === 0
+        hops === 0 && (effectivePhase === 'STOPPED_AT' || effectivePhase === 'INCOMING_AT')
           ? 0
-          : effectivePhase === 'IN_TRANSIT_TO' && hops === 0
-            ? Math.max(1, Math.round((1 - progressToNextStop) * 3))
-            : Math.max(1, hops * 3);
+          : Math.max(1, Math.round(cumSeconds / 60));
       const etaMinutes =
         effectivePhase === 'STOPPED_AT' && hops === 0
           ? 0
           : Math.max(0, baseMinutes + delayOffsetMinutes);
+      const arrivalOffsetSeconds =
+        effectivePhase === 'STOPPED_AT' && hops === 0
+          ? 0
+          : cumSeconds + delayOffsetMinutes * 60;
+
       result.push({
         stopId: sid,
         stopName: stop?.name ?? sid,
@@ -608,7 +649,7 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
         etaMinutes,
         arrivalTimeIso:
           clockEpochMs > 0
-            ? new Date(clockEpochMs + etaMinutes * 60_000).toISOString()
+            ? new Date(clockEpochMs + arrivalOffsetSeconds * 1000).toISOString()
             : undefined,
         scheduled: false,
         doorSide: meta?.doorSide[currentState.direction] ?? 'right',
@@ -619,12 +660,18 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
     clampedIndex,
     totalStops,
     stopIds,
+    segmentSeconds,
     effectivePhase,
     progressToNextStop,
     delayOffsetMinutes,
     clockEpochMs,
     currentState.direction,
   ]);
+
+  const etas: EtaEntry[] = useMemo(
+    () => upcomingStops.slice(0, 6),
+    [upcomingStops],
+  );
 
   const currentStop = STOPS_BY_ID[currentStopId];
   const speedMph =
@@ -661,6 +708,7 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
       doorsOpen,
       doorState,
       etas,
+      upcomingStops,
       alerts,
       transfers: targetMeta?.transfers ?? [],
       speedMph,
@@ -691,6 +739,7 @@ export function useSimulatedTrain(active: boolean): UseSimulatedTrainResult {
       doorsOpen,
       doorState,
       etas,
+      upcomingStops,
       alerts,
       targetMeta,
       speedMph,

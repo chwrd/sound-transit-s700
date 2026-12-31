@@ -326,8 +326,28 @@ function extractOrderedStopTimes(
   });
 }
 
+function sumSegmentSeconds(
+  orderedRouteStopIds: string[],
+  segmentSeconds: number[] | undefined,
+  fromStopId: string,
+  toStopId: string,
+): number {
+  const fromIdx = orderedRouteStopIds.indexOf(fromStopId);
+  const toIdx = orderedRouteStopIds.indexOf(toStopId);
+  if (fromIdx < 0 || toIdx <= fromIdx) {
+    return 180;
+  }
+  let total = 0;
+  for (let i = fromIdx; i < toIdx; i += 1) {
+    const raw = segmentSeconds?.[i];
+    total += typeof raw === 'number' && raw > 0 ? raw : 180;
+  }
+  return total;
+}
+
 function buildUpcomingStopsFromTripUpdate(
   orderedRouteStopIds: string[],
+  segmentSeconds: number[] | undefined,
   startIdx: number,
   tripUpdate: transit_realtime.ITripUpdate,
   stopTimes: NormalizedStopTime[],
@@ -364,8 +384,18 @@ function buildUpcomingStopsFromTripUpdate(
   }
 
   if (deduped.length === 0) {
-    return buildFallbackEtas(orderedRouteStopIds, startIdx, direction, phase, nowMs);
+    return buildFallbackEtas(
+      orderedRouteStopIds,
+      segmentSeconds,
+      startIdx,
+      direction,
+      phase,
+      nowMs,
+    );
   }
+
+  let prevEventMs: number | undefined;
+  let prevStopId: string | undefined;
 
   return deduped.map((st, offset): EtaEntry => {
     const stop = stopsById.get(st.parentStopId);
@@ -374,27 +404,42 @@ function buildUpcomingStopsFromTripUpdate(
     const isPredicted =
       st.hasExplicitDelay || (hasTripLiveSignal && st.eventMs !== undefined);
 
+    let effectiveEventMs: number;
+    if (st.eventMs !== undefined) {
+      effectiveEventMs = st.eventMs;
+    } else if (prevEventMs !== undefined && prevStopId !== undefined) {
+      effectiveEventMs =
+        prevEventMs +
+        sumSegmentSeconds(
+          orderedRouteStopIds,
+          segmentSeconds,
+          prevStopId,
+          st.parentStopId,
+        ) *
+          1000;
+    } else {
+      const seedSeconds = phase === 'STOPPED_AT' ? 0 : phase === 'INCOMING_AT' ? 60 : 120;
+      effectiveEventMs = nowMs + seedSeconds * 1000;
+    }
+
     let etaMinutes: number;
     if (offset === 0 && phase === 'STOPPED_AT') {
       etaMinutes = 0;
-    } else if (offset === 0 && phase === 'INCOMING_AT') {
+    } else if (offset === 0 && phase === 'INCOMING_AT' && st.eventMs === undefined) {
       etaMinutes = 1;
-    } else if (st.eventMs !== undefined) {
-      const rawMinutes = Math.round((st.eventMs - nowMs) / 60_000);
-      etaMinutes = offset === 0 ? Math.max(0, rawMinutes) : Math.max(0, rawMinutes);
     } else {
-      etaMinutes = offset === 0 ? 2 : offset * 3;
+      etaMinutes = Math.max(0, Math.round((effectiveEventMs - nowMs) / 60_000));
     }
+
+    prevEventMs = effectiveEventMs;
+    prevStopId = st.parentStopId;
 
     return {
       stopId: st.parentStopId,
       stopName: stop?.name ?? st.parentStopId,
       shortDisplayName: meta?.shortDisplayName,
       etaMinutes,
-      arrivalTimeIso:
-        st.eventMs !== undefined
-          ? new Date(st.eventMs).toISOString()
-          : new Date(nowMs + etaMinutes * 60_000).toISOString(),
+      arrivalTimeIso: new Date(effectiveEventMs).toISOString(),
       scheduled: !isPredicted,
       isPredicted,
       delaySeconds,
@@ -405,31 +450,36 @@ function buildUpcomingStopsFromTripUpdate(
 
 function buildFallbackEtas(
   orderedRouteStopIds: string[],
+  segmentSeconds: number[] | undefined,
   startIdx: number,
   direction: DirectionId,
   phase: VehiclePhase,
   nowMs: number,
 ): EtaEntry[] {
   const entries: EtaEntry[] = [];
+  let cumSeconds = 0;
+
   for (let idx = startIdx; idx < orderedRouteStopIds.length; idx += 1) {
     const offset = idx - startIdx;
     const stopId = orderedRouteStopIds[idx];
     const stop = stopsById.get(stopId);
     const meta = metaByStopId[stopId];
 
-    let etaMinutes: number;
     if (offset === 0) {
-      etaMinutes = phase === 'STOPPED_AT' ? 0 : phase === 'INCOMING_AT' ? 1 : 2;
+      cumSeconds = phase === 'STOPPED_AT' ? 0 : phase === 'INCOMING_AT' ? 60 : 120;
     } else {
-      etaMinutes = (entries[0]?.etaMinutes ?? 1) + offset * 3;
+      const raw = segmentSeconds?.[idx - 1];
+      cumSeconds += typeof raw === 'number' && raw > 0 ? raw : 180;
     }
+
+    const etaMinutes = Math.max(0, Math.round(cumSeconds / 60));
 
     entries.push({
       stopId,
       stopName: stop?.name ?? stopId,
       shortDisplayName: meta?.shortDisplayName,
       etaMinutes,
-      arrivalTimeIso: new Date(nowMs + etaMinutes * 60_000).toISOString(),
+      arrivalTimeIso: new Date(nowMs + cumSeconds * 1000).toISOString(),
       scheduled: true,
       isPredicted: false,
       doorSide: getDoorSide(stopId, direction),
@@ -753,9 +803,11 @@ export function normalizeGtfsRtFeeds(
     const headsign = lastStuStopName ?? routeData.termini[direction].headsign;
 
     const upcomingStartIdx = phase === 'STOPPED_AT' ? curIdx : nextIdx;
+    const dirSegmentSeconds = routeData.segmentSeconds?.[direction];
     const upcomingStops = matchedTu
       ? buildUpcomingStopsFromTripUpdate(
           orderedStopIds,
+          dirSegmentSeconds,
           upcomingStartIdx,
           matchedTu,
           stopTimes,
@@ -765,6 +817,7 @@ export function normalizeGtfsRtFeeds(
         )
       : buildFallbackEtas(
           orderedStopIds,
+          dirSegmentSeconds,
           upcomingStartIdx,
           direction,
           phase,

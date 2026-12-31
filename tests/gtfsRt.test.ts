@@ -603,4 +603,78 @@ describe('normalizeGtfsRtFeeds & fetchLiveTrains', () => {
     expect((await fetchLiveTrainById(encodeURIComponent('40_455.627546')))?.lineId).toBe('1');
     expect((await fetchLiveTrainById('LLR_WEEKDAY_2LINE_4020'))?.lineId).toBe('2');
   });
+
+  it('uses feed timestamp for INCOMING_AT and projects missing timestamps with real segmentSeconds', () => {
+    const vp: transit_realtime.IFeedMessage = {
+      header: { gtfsRealtimeVersion: '2.0', timestamp: nowSec },
+      entity: [
+        {
+          id: 'vp-real-eta',
+          vehicle: {
+            trip: { tripId: 'TRIP_REAL_ETA', routeId: '100479', directionId: 1 },
+            stopId: 'C35', // Tukwila Int'l Blvd NB -> next is Rainier Beach C29 (9 min)
+            currentStatus: transit_realtime.VehiclePosition.VehicleStopStatus.INCOMING_AT,
+            timestamp: nowSec,
+            vehicle: { id: 'veh-real', label: '11 [250]' },
+          },
+        },
+        {
+          id: 'vp-fallback-eta',
+          vehicle: {
+            trip: { tripId: 'TRIP_FALLBACK_ONLY', routeId: '100479', directionId: 1 },
+            stopId: 'C35',
+            currentStatus: transit_realtime.VehiclePosition.VehicleStopStatus.STOPPED_AT,
+            timestamp: nowSec,
+            vehicle: { id: 'veh-fb', label: '15 [255]' },
+          },
+        },
+      ],
+    };
+
+    const tu: transit_realtime.IFeedMessage = {
+      header: { gtfsRealtimeVersion: '2.0', timestamp: nowSec },
+      entity: [
+        {
+          id: 'tu-real-eta',
+          tripUpdate: {
+            trip: { tripId: 'TRIP_REAL_ETA', routeId: '100479', directionId: 1 },
+            timestamp: nowSec,
+            stopTimeUpdate: [
+              { stopSequence: 5, stopId: 'C35', arrival: { time: nowSec + 180, delay: 60 } },
+              // No eventMs on C29 -> projected from C35 using real 9-min (540s) segment!
+              { stopSequence: 6, stopId: 'C29' },
+            ],
+          },
+        },
+      ],
+    };
+
+    const trains = normalizeGtfsRtFeeds(vp, tu, [], nowMs);
+    const liveTrain = trains.find((t) => t.id === 'veh-real')!;
+    // INCOMING_AT honors explicit 3-minute feed timestamp instead of forcing 1 min
+    expect(liveTrain.upcomingStops?.[0]).toMatchObject({
+      stopId: 'C35',
+      etaMinutes: 3,
+      isPredicted: true,
+    });
+    expect(liveTrain.upcomingStops?.[1]).toMatchObject({
+      stopId: 'C29',
+      etaMinutes: 12,
+    });
+
+    // Unmatched fallback accumulates real segmentSeconds (C35 -> C29 is 9 min)
+    const fbTrain = trains.find((t) => t.id === 'veh-fb')!;
+    expect(fbTrain.upcomingStops?.[0]).toMatchObject({
+      stopId: 'C35',
+      etaMinutes: 0,
+      isPredicted: false,
+    });
+    expect(fbTrain.upcomingStops?.[1]).toMatchObject({
+      stopId: 'C29',
+      etaMinutes: Math.round(
+        routes['1'].segmentSeconds!.NB[routes['1'].stopIds.NB.indexOf('C35')] / 60,
+      ),
+      isPredicted: false,
+    });
+  });
 });

@@ -176,6 +176,8 @@ export interface RouteData {
   textColor: string;
   termini: Record<DirectionId, RouteTerminus>;
   stopIds: Record<DirectionId, string[]>;
+  /** Median scheduled arrival-to-arrival travel time in seconds between consecutive stops in `stopIds[dir]`. */
+  segmentSeconds?: Record<DirectionId, number[]>;
 }
 
 export interface StopData {

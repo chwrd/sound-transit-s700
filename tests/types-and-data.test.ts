@@ -102,7 +102,24 @@ describe('generated GTFS route & stop data integrity', () => {
 
       // NB and SB should contain the exact same set of stops
       expect(new Set(route.stopIds.NB)).toEqual(new Set(route.stopIds.SB));
+
+      // segmentSeconds matches stopIds length - 1 with realistic positive durations
+      for (const dir of ['NB', 'SB'] as const) {
+        const segs = route.segmentSeconds?.[dir];
+        expect(segs, `${lineId}L ${dir} segmentSeconds`).toHaveLength(
+          route.stopIds[dir].length - 1,
+        );
+        for (const sec of segs!) {
+          expect(sec).toBeGreaterThanOrEqual(30);
+          expect(sec).toBeLessThanOrEqual(1800);
+        }
+      }
     }
+
+    // Real Sound Transit spacing is non-uniform (Tukwila -> Rainier Beach > Pioneer Square -> Symphony)
+    const nb1 = routes['1'].stopIds.NB;
+    const seg1 = routes['1'].segmentSeconds!.NB;
+    expect(seg1[nb1.indexOf('C35')]).toBeGreaterThan(seg1[nb1.indexOf('C07')]);
   });
 
   it('keeps stationMeta codes strictly 2-digit and aligned with stops.json shared lines', () => {

@@ -44,6 +44,7 @@ export function GtfsDataPanel({
   onScrollTop,
 }: GtfsDataPanelProps) {
   const isClient = useIsClient();
+  const isLiveFallback = mode === 'live' && snapshot.isSimulated;
 
   const upcomingStops: EtaEntry[] =
     snapshot.upcomingStops && snapshot.upcomingStops.length > 0
@@ -92,7 +93,7 @@ export function GtfsDataPanel({
                   mode === 'live'
                     ? error
                       ? 'border-rose-500/40 bg-rose-500/15 text-rose-200'
-                      : stale
+                      : stale || isLiveFallback
                         ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
                         : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
                     : 'border-amber-500/35 bg-amber-500/12 text-amber-200'
@@ -103,7 +104,7 @@ export function GtfsDataPanel({
                     mode === 'live'
                       ? error
                         ? 'bg-rose-400'
-                        : stale
+                        : stale || isLiveFallback
                           ? 'bg-amber-400'
                           : 'animate-pulse bg-emerald-400'
                       : 'bg-amber-400'
@@ -112,9 +113,13 @@ export function GtfsDataPanel({
                 {mode === 'live'
                   ? error
                     ? 'Feed Error'
-                    : stale
-                      ? 'Live · Stale'
-                      : 'Live · Keyless GTFS-RT'
+                    : isLiveFallback
+                      ? loading
+                        ? 'Live · Loading'
+                        : 'Live · No Live Train'
+                      : stale
+                        ? 'Live · Stale'
+                        : 'Live · Keyless GTFS-RT'
                   : 'Sim · Seeded Snapshot'}
               </span>
             </div>
@@ -208,13 +213,22 @@ export function GtfsDataPanel({
             {
               name: 'vehicle_positions.pb',
               role: 'GPS, speed, status & consist',
-              badge: mode === 'live' ? (error ? 'ERROR' : 'LIVE') : 'SIM',
+              badge:
+                mode === 'live'
+                  ? error
+                    ? 'ERROR'
+                    : isLiveFallback
+                      ? loading
+                        ? 'LOADING'
+                        : 'NO LIVE'
+                      : 'LIVE'
+                  : 'SIM',
               meta:
                 mode === 'live'
                   ? `${liveTrains.length} active on ${lineId} Line`
                   : `Snapshot ${formatPacificTime(snapshot.timestamp, isClient)}`,
               tone:
-                mode === 'live' && !error
+                mode === 'live' && !error && !isLiveFallback
                   ? 'border-emerald-500/25 bg-emerald-500/[0.06] text-emerald-200'
                   : mode === 'live' && error
                     ? 'border-rose-500/30 bg-rose-500/[0.08] text-rose-200'

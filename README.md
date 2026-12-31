@@ -22,7 +22,7 @@ Switch between fleet families and display suites in the toolbar (or click any be
 - **Station Platform PIMS (`32:9`):** Overhead arrival board rendered in its own `#platform-pims` band below the `h-dvh` onboard stage (so toggling it never resizes onboard displays), with configurable alert severity (`info`, `warning`, `emergency`) and custom alert text in Sim mode.
 
 ### GTFS Data & Telemetry Inspector (scroll down)
-- Below the display stage, scroll down (or click the slim bottom **`GTFS Data ↓`** bar) to inspect static GTFS tables (`40_gtfs.zip`, `39` stations, `193` child stop aliases), active train telemetry (including **GPS-delta estimated mph** when Sound Transit omits `position.speed`), upcoming `trip_updates.pb` stops/delays, filtered `alerts_pb.json` alerts, active live fleet rows, and copyable raw JSON.
+- Below the display stage, scroll down (or click the slim bottom **`GTFS Data ↓`** bar) to inspect static GTFS tables (`40_gtfs.zip`, `39` stations, `193` child stop aliases), active train telemetry synced to the selected Live or Sim train (including **GPS-delta estimated mph** when Sound Transit omits `position.speed`), a scrollable full-line **Upcoming Stops & Trip Updates** timeline (using real `trip_updates.pb` timestamps with GTFS median inter-station travel times for missing timestamps, unmatched fallbacks, and Sim mode), filtered `alerts_pb.json` alerts, active live fleet rows, and copyable raw JSON.
 
 ## Modes
 
@@ -95,7 +95,7 @@ src/
       shared/                       # LedMatrixCanvas, ledFont, LineBullet
   data/
     generated/gtfsLookup.json       # Child-to-parent stop aliases & route direction map
-    generated/routes.json           # Link 1 & 2 Line route definitions
+    generated/routes.json           # Link 1 & 2 Line route definitions & median segment travel times
     generated/stops.json            # Ordered station coordinates and sequences
     stationMeta.json                # Short names, codes, door sides, airport & transfer metadata
   hooks/
@@ -124,4 +124,4 @@ Core line and UI colors follow Sound Transit's published brand/GTFS palette, whi
 ## Notes
 
 - Generated route data covers **39 total stops** across the **1 Line** (27 stops: Federal Way Downtown – Lynnwood City Center) and **2 Line** (26 stops: Downtown Redmond – Lynnwood City Center), including **14 shared spine stops** (with Pinehurst infill at NE 130th St).
-- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `91` tests).
+- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `96` tests).

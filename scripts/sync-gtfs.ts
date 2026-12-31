@@ -181,6 +181,27 @@ interface GtfsLookup {
   routeDirectionMap: Record<LineId, Record<'0' | '1', DirectionId>>;
 }
 
+function parseGtfsTimeToSeconds(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const match = raw.trim().match(/^(\d+):(\d{2}):(\d{2})$/);
+  if (!match) return null;
+  const hours = Number.parseInt(match[1], 10);
+  const minutes = Number.parseInt(match[2], 10);
+  const seconds = Number.parseInt(match[3], 10);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes) || !Number.isFinite(seconds)) {
+    return null;
+  }
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+function median(values: number[], fallback: number): number {
+  if (values.length === 0) return fallback;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const raw = sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return Math.round(raw);
+}
+
 function buildGtfsOutput(entries: Map<string, Buffer>): {
   routes: Record<LineId, RouteData>;
   stops: StopData[];
@@ -204,13 +225,21 @@ function buildGtfsOutput(entries: Map<string, Buffer>): {
     return stopId;
   };
 
-  // Group stop_times by trip_id
-  const stopTimesByTrip = new Map<string, Array<{ stopId: string; seq: number }>>();
+  // Group stop_times by trip_id (keeping arrival/departure seconds for segment durations)
+  const stopTimesByTrip = new Map<
+    string,
+    Array<{ stopId: string; seq: number; arrivalSec: number | null; departureSec: number | null }>
+  >();
   for (const st of stopTimeRows) {
     if (!st.trip_id || !st.stop_id) continue;
     const seq = Number.parseInt(st.stop_sequence ?? '0', 10);
     const list = stopTimesByTrip.get(st.trip_id) ?? [];
-    list.push({ stopId: resolveParentStopId(st.stop_id), seq: Number.isNaN(seq) ? 0 : seq });
+    list.push({
+      stopId: resolveParentStopId(st.stop_id),
+      seq: Number.isNaN(seq) ? 0 : seq,
+      arrivalSec: parseGtfsTimeToSeconds(st.arrival_time),
+      departureSec: parseGtfsTimeToSeconds(st.departure_time),
+    });
     stopTimesByTrip.set(st.trip_id, list);
   }
 
@@ -289,6 +318,44 @@ function buildGtfsOutput(entries: Map<string, Buffer>): {
     recordSeq('NB', nbStops);
     recordSeq('SB', sbStops);
 
+    const computeSegmentSeconds = (orderedStopIds: string[]): number[] => {
+      if (orderedStopIds.length < 2) return [];
+      const pairIndex = new Map<string, number>();
+      for (let i = 0; i < orderedStopIds.length - 1; i += 1) {
+        pairIndex.set(`${orderedStopIds[i]}->${orderedStopIds[i + 1]}`, i);
+      }
+      const samples: number[][] = Array.from(
+        { length: orderedStopIds.length - 1 },
+        () => [],
+      );
+      for (const trip of routeTrips) {
+        const times = stopTimesByTrip.get(trip.trip_id);
+        if (!times || times.length < 2) continue;
+        const sorted = [...times].sort((a, b) => a.seq - b.seq);
+        const deduped = sorted.filter(
+          (item, idx) => idx === 0 || item.stopId !== sorted[idx - 1].stopId,
+        );
+        for (let i = 0; i < deduped.length - 1; i += 1) {
+          const segIdx = pairIndex.get(`${deduped[i].stopId}->${deduped[i + 1].stopId}`);
+          if (segIdx === undefined) continue;
+          // Arrival-to-arrival includes station dwell so multi-hop ETAs match timetable totals.
+          const fromSec = deduped[i].arrivalSec ?? deduped[i].departureSec;
+          const toSec = deduped[i + 1].arrivalSec ?? deduped[i + 1].departureSec;
+          if (fromSec === null || toSec === null) continue;
+          const delta = toSec - fromSec;
+          if (delta > 0 && delta <= 1800) {
+            samples[segIdx].push(delta);
+          }
+        }
+      }
+      return samples.map((list) => median(list, 180));
+    };
+
+    const segmentSeconds: Record<DirectionId, number[]> = {
+      NB: computeSegmentSeconds(nbStops),
+      SB: computeSegmentSeconds(sbStops),
+    };
+
     const nbTermId = nbStops[nbStops.length - 1] ?? '';
     const sbTermId = sbStops[sbStops.length - 1] ?? '';
     const cfg = LINE_CONFIG[lineId];
@@ -310,6 +377,7 @@ function buildGtfsOutput(entries: Map<string, Buffer>): {
         NB: nbStops,
         SB: sbStops,
       },
+      segmentSeconds,
     };
   }
 

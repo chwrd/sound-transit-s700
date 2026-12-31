@@ -293,6 +293,48 @@ describe('GtfsDataPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Enable Live Mode/i }));
     expect(onSwitchToLive).toHaveBeenCalledTimes(1);
   });
+
+  it('shows honest loading/fallback status when live mode falls back to a simulated snapshot', () => {
+    const { rerender } = render(
+      <GtfsDataPanel
+        snapshot={{ ...sampleSnapshot, isSimulated: true }}
+        liveTrains={[]}
+        mode="live"
+        lineId="2"
+        updatedAt={null}
+        stale={false}
+        loading={true}
+        error={null}
+        onSelectLiveTrain={vi.fn()}
+        onSwitchToLive={vi.fn()}
+        onRefreshLive={vi.fn()}
+        onScrollTop={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Live · Loading')).toBeInTheDocument();
+    expect(screen.getByText('LOADING')).toBeInTheDocument();
+
+    rerender(
+      <GtfsDataPanel
+        snapshot={{ ...sampleSnapshot, isSimulated: true }}
+        liveTrains={[]}
+        mode="live"
+        lineId="2"
+        updatedAt={null}
+        stale={false}
+        loading={false}
+        error={null}
+        onSelectLiveTrain={vi.fn()}
+        onSwitchToLive={vi.fn()}
+        onRefreshLive={vi.fn()}
+        onScrollTop={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Live · No Live Train')).toBeInTheDocument();
+    expect(screen.getByText('NO LIVE')).toBeInTheDocument();
+  });
 });
 
 describe('HomePage fleet grids and live mode auto-suggestion', () => {
@@ -386,5 +428,91 @@ describe('HomePage fleet grids and live mode auto-suggestion', () => {
     expect(
       screen.getByRole('button', { name: /^Series 2 \(S700\)$/i }),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('updates GTFS Data & Telemetry when switching trains in both Sim and Live modes', async () => {
+    vi.useFakeTimers();
+    const liveTrain1: TrainSnapshot = {
+      ...sampleSnapshot,
+      id: 'live-1-287',
+      vehicleId: '287',
+      carNumber: '287',
+      runNumber: '24',
+      tripId: 'TRIP_287',
+      currentStopId: 'C03',
+      nextStopId: 'N03',
+    };
+    const liveTrain2: TrainSnapshot = {
+      ...sampleSnapshot,
+      id: 'live-1-142',
+      vehicleId: '142',
+      carNumber: '142',
+      runNumber: '77',
+      tripId: 'TRIP_142',
+      currentStopId: 'N03',
+      nextStopId: 'N05',
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.startsWith('/api/trains')) {
+          return Response.json({
+            trains: [liveTrain1, liveTrain2],
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:00.000Z',
+          });
+        }
+        if (url.includes('live-1-142')) {
+          return Response.json({
+            train: liveTrain2,
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:02.000Z',
+          });
+        }
+        return Response.json({
+          train: liveTrain1,
+          mode: 'live',
+          updatedAt: '2026-12-28T20:00:01.000Z',
+        });
+      }),
+    );
+
+    render(<HomePage />);
+    const gtfs = document.getElementById('gtfs-data')!;
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(within(gtfs).getByText('live-1-287')).toBeInTheDocument();
+    expect(within(gtfs).getByText('Run 24')).toBeInTheDocument();
+    expect(within(gtfs).getByText('TRIP_287')).toBeInTheDocument();
+
+    // Switch live train via top selector -> GTFS telemetry reflects live-1-142 immediately
+    const trainSelect = screen.getByLabelText('Select train run') as HTMLSelectElement;
+    fireEvent.change(trainSelect, { target: { value: 'live-1-142' } });
+    expect(within(gtfs).getByText('live-1-142')).toBeInTheDocument();
+    expect(within(gtfs).getByText('Run 77')).toBeInTheDocument();
+    expect(within(gtfs).getByText('TRIP_142')).toBeInTheDocument();
+
+    // Switch to Sim mode and select Run 012 -> GTFS telemetry updates runNumber & snapshot ID
+    fireEvent.click(screen.getByRole('button', { name: /^Sim$/i }));
+    expect(within(gtfs).getByText('sim-1-034')).toBeInTheDocument();
+    expect(within(gtfs).getByText('Run 034')).toBeInTheDocument();
+
+    fireEvent.change(trainSelect, { target: { value: 'sim-1-012' } });
+    expect(within(gtfs).getByText('sim-1-012')).toBeInTheDocument();
+    expect(within(gtfs).getByText('Run 012')).toBeInTheDocument();
+    expect(within(gtfs).getByText('244A')).toBeInTheDocument();
+
+    // Upcoming Stops & Trip Updates is a scrollable region listing all remaining stations to terminus
+    fireEvent.change(trainSelect, { target: { value: 'sim-1-019' } });
+    const upcomingRegion = within(gtfs).getByRole('region', {
+      name: 'Upcoming stops list',
+    });
+    expect(upcomingRegion.className).toContain('overflow-y-auto');
+    expect(within(upcomingRegion).getAllByRole('listitem')).toHaveLength(27);
+    expect(within(upcomingRegion).getByText('Federal Way Downtown')).toBeInTheDocument();
   });
 });

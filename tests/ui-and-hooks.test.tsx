@@ -75,6 +75,57 @@ describe('useSimulatedTrain', () => {
     expect(result.current.snapshot.runNumber).toBe('054');
   });
 
+  it('syncs snapshot runNumber, vehicleId, and stop telemetry when switching trains or lines', () => {
+    const { result } = renderHook(() => useSimulatedTrain(false));
+
+    expect(result.current.snapshot.id).toBe('sim-1-034');
+    expect(result.current.snapshot.runNumber).toBe('034');
+
+    // Switch to another 1 Line train (SeaTac/Airport)
+    act(() => {
+      result.current.setSelectedTrainId('sim-1-012');
+    });
+    expect(result.current.snapshot.id).toBe('sim-1-012');
+    expect(result.current.snapshot.runNumber).toBe('012');
+    expect(result.current.snapshot.vehicleId).toBe('S700-244A');
+    expect(result.current.snapshot.currentStopId).toBe('C37');
+
+    // Switch to 2 Line -> runNumber updates to 2 Line's first seed
+    act(() => {
+      result.current.setLineId('2');
+    });
+    expect(result.current.snapshot.id).toBe('sim-2-036');
+    expect(result.current.snapshot.runNumber).toBe('036');
+    expect(result.current.snapshot.vehicleId).toBe('S700-259B');
+
+    // In Series 1 Original (2-digit display), switching trains formats runNumber to 2 digits
+    act(() => {
+      result.current.setTrainView({ series: 'series1', variant: 'original' });
+    });
+    act(() => {
+      result.current.setSelectedTrainId('sim-2-065');
+    });
+    expect(result.current.snapshot.id).toBe('sim-2-065');
+    expect(result.current.snapshot.runNumber).toBe('65');
+
+    // upcomingStops includes every remaining stop to the terminus while etas stays capped at 6
+    const expectedRemaining =
+      result.current.totalStops - result.current.currentStopIndex;
+    expect(result.current.snapshot.upcomingStops).toHaveLength(expectedRemaining);
+    expect(result.current.snapshot.upcomingStops!.length).toBeGreaterThan(6);
+    expect(result.current.snapshot.etas).toHaveLength(6);
+    expect(result.current.snapshot.upcomingStops!.at(-1)?.stopId).toBe(
+      result.current.snapshot.terminusStopId,
+    );
+
+    // Non-uniform GTFS segmentSeconds are used for inter-stop ETAs (not flat 3 min/hop)
+    const stopsList = result.current.snapshot.upcomingStops!;
+    const deltas = stopsList
+      .slice(1)
+      .map((s, idx) => s.etaMinutes - stopsList[idx].etaMinutes);
+    expect(new Set(deltas).size).toBeGreaterThan(1);
+  });
+
   it('advances simulation on timer ticks only when unpaused', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useSimulatedTrain(true));
@@ -481,14 +532,99 @@ describe('useLiveTrain', () => {
     expect(result.current.activeSnapshot?.id).toBe('train-b');
     expect(result.current.activeSnapshot?.progressToNextStop).toBe(0.72);
 
-    // Switch to 2 Line -> old 1 Line detailTrain must NOT bleed into 2 Line
+    // Switch to 2 Line -> old 1 Line detailTrain and list MUST NOT bleed into 2 Line
     rerender({ lineId: '2', selectedTrainId: null });
     expect(result.current.activeSnapshot).toBeNull();
+    expect(result.current.trains).toEqual([]);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     expect(result.current.activeSnapshot?.id).toBe('train-c');
     expect(result.current.activeSnapshot?.lineId).toBe('2');
+    expect(result.current.trains.map((t) => t.id)).toEqual(['train-c']);
+  });
+
+  it('prevents stale detailTrain from overriding the default train when selectedTrainId is null', async () => {
+    vi.useFakeTimers();
+    const makeTrain = (id: string, vehicleId: string, lineId: '1' | '2', progress: number) => ({
+      id,
+      vehicleId,
+      carNumber: vehicleId,
+      lineId,
+      routeId: lineId === '1' ? '100479' : '2LINE',
+      direction: 'NB' as const,
+      headsign: 'Lynnwood City Center',
+      originStopId: 'S07',
+      terminusStopId: 'N23',
+      phase: 'IN_TRANSIT_TO' as const,
+      currentStopId: 'C03',
+      nextStopId: 'N03',
+      currentStopIndex: 16,
+      totalStops: 27,
+      progressToNextStop: progress,
+      doorSide: 'left' as const,
+      doorsOpen: false,
+      etas: [],
+      alerts: [],
+      transfers: [],
+      isSimulated: false,
+      timestamp: '2026-12-28T20:00:00.000Z',
+    });
+
+    const trainA = makeTrain('train-a', '250', '1', 0.25);
+    const trainB = makeTrain('train-b', '113', '1', 0.65);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url === '/api/trains?line=1') {
+          return Response.json({
+            trains: [trainA, trainB],
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:00.000Z',
+          });
+        }
+        if (url === '/api/trains?line=2') {
+          return Response.json({
+            trains: [],
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:01.000Z',
+          });
+        }
+        if (url === '/api/train/train-a') {
+          return Response.json({
+            train: { ...trainA, progressToNextStop: 0.31 },
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:00.000Z',
+          });
+        }
+        if (url === '/api/train/train-b') {
+          return Response.json({
+            train: { ...trainB, progressToNextStop: 0.77 },
+            mode: 'live',
+            updatedAt: '2026-12-28T20:00:00.000Z',
+          });
+        }
+        return new Response('not found', { status: 404 });
+      }),
+    );
+
+    const { result, rerender } = renderHook(
+      ({ lineId, selectedTrainId }: { lineId: '1' | '2'; selectedTrainId: string | null }) =>
+        useLiveTrain({ enabled: true, lineId, selectedTrainId }),
+      { initialProps: { lineId: '1' as '1' | '2', selectedTrainId: 'train-b' as string | null } },
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10);
+    });
+    expect(result.current.activeSnapshot?.id).toBe('train-b');
+
+    // Clear selection (e.g. after switching line/reset): must sync to list[0] (train-a), not stale train-b
+    rerender({ lineId: '1', selectedTrainId: null });
+    expect(result.current.activeSnapshot?.id).toBe('train-a');
+    expect(result.current.trains.map((t) => t.id)).toEqual(['train-a', 'train-b']);
   });
 
   it('ignores stale out-of-order detail responses and keeps list snapshot if detail fetch throws', async () => {

@@ -205,7 +205,7 @@ export default function HomePage() {
             value={
               mode === 'sim'
                 ? sim.selectedTrainId
-                : liveSelectedTrainId ?? live.trains[0]?.id ?? ''
+                : live.activeSnapshot?.id ?? live.trains[0]?.id ?? ''
             }
             onChange={(e) => {
               if (mode === 'sim') {
