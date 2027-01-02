@@ -2,6 +2,8 @@
 
 Fleet-accurate Sound Transit Link passenger information display simulator covering **Series 2 (Siemens S700)**, **Series 1 (Kinkisharyo)**, and an optional station **Platform PIMS** board for the **1 Line** and **2 Line**.
 
+**Live Application:** [https://stdisplay.vercel.app](https://stdisplay.vercel.app)
+
 Built with Next.js 16 (App Router, Turbopack, Cache Components, Partial Prefetching), React 19, Tailwind CSS v4, and TypeScript.
 
 This is a best-effort recreation built from online videos, photos, and my own in-person observations—no official specs from Sound Transit were used.
