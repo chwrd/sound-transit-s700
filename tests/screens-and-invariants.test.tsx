@@ -218,49 +218,53 @@ describe('Series 2 (S700) screens', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders S2InteriorSideLed with phase-aware text', () => {
+  it('renders S2InteriorSideLed with v3.0 spec phase-aware text', () => {
     const { rerender } = render(<S2InteriorSideLed snapshot={baseSnapshot} />);
     expect(
-      screen.getByLabelText('Interior side-wall LED showing NEXT: CAPITOL HILL'),
+      screen.getByLabelText('Interior side-wall LED showing CAPITOL HILL'),
     ).toBeInTheDocument();
 
     rerender(
       <S2InteriorSideLed
-        snapshot={{ ...baseSnapshot, phase: 'IN_TRANSIT_TO', progressToNextStop: 0.1 }}
+        snapshot={{ ...baseSnapshot, phase: 'INCOMING_AT' }}
       />,
     );
     expect(
-      screen.getByLabelText(
-        'Interior side-wall LED showing NEXT: CAPITOL HILL · TRAIN IS DEPARTING, PLEASE HOLD ON',
-      ),
-    ).toBeInTheDocument();
-
-    // At exact 0.25 threshold or non-transit phase, Hold On message is cleared
-    rerender(
-      <S2InteriorSideLed
-        snapshot={{ ...baseSnapshot, phase: 'IN_TRANSIT_TO', progressToNextStop: 0.25 }}
-      />,
-    );
-    expect(
-      screen.getByLabelText('Interior side-wall LED showing NEXT: CAPITOL HILL'),
+      screen.getByLabelText('Interior side-wall LED showing Now entering: CAPITOL HILL'),
     ).toBeInTheDocument();
 
     rerender(
       <S2InteriorSideLed
-        snapshot={{ ...baseSnapshot, phase: 'INCOMING_AT', progressToNextStop: 0.1 }}
+        snapshot={{
+          ...baseSnapshot,
+          phase: 'STOPPED_AT',
+          etas: [{ stopId: 'C03', stopName: 'Westlake Station', etaMinutes: 0 }],
+        }}
       />,
     );
     expect(
-      screen.getByLabelText('Interior side-wall LED showing ARRIVING: CAPITOL HILL'),
+      screen.getByLabelText('Interior side-wall LED showing Now entering: WESTLAKE'),
     ).toBeInTheDocument();
 
+    // Long name abbreviation override per spec Section 7.2
     rerender(
       <S2InteriorSideLed
-        snapshot={{ ...baseSnapshot, phase: 'STOPPED_AT', etas: [{ stopId: 'C03', stopName: 'Westlake Station', etaMinutes: 0 }] }}
+        snapshot={{
+          ...baseSnapshot,
+          phase: 'IN_TRANSIT_TO',
+          nextStopId: 'C09',
+          etas: [
+            {
+              stopId: 'C09',
+              stopName: 'International District/Chinatown',
+              etaMinutes: 2,
+            },
+          ],
+        }}
       />,
     );
     expect(
-      screen.getByLabelText('Interior side-wall LED showing WESTLAKE'),
+      screen.getByLabelText('Interior side-wall LED showing ID/CHINATOWN'),
     ).toBeInTheDocument();
   });
 

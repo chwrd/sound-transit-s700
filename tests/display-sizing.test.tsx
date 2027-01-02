@@ -287,7 +287,7 @@ describe('ScreenBezel display sizing invariant', () => {
     });
 
     // Series 2 (S700)
-    checkViewportRatio(/Expand Interior Side-Wall LED/i, 96 / 11);
+    checkViewportRatio(/Expand Interior Side-Wall LED/i, 112 / 16);
     checkViewportRatio(/Expand Side Exterior LED/i, 96 / 14);
     checkViewportRatio(/Expand Front Exterior LED/i, 73 / 10);
     checkViewportRatio(/Expand Run #/i, 21 / 11);

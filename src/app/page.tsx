@@ -622,8 +622,8 @@ export default function HomePage() {
                   <div className="h-[104px] min-h-0 min-w-0 sm:h-[138px] md:col-span-6 md:h-[120px] lg:h-auto">
                     <ScreenBezel
                       label="Interior Side-Wall LED"
-                      subtitle="Center Section"
-                      aspectRatio="96 / 11"
+                      subtitle="112×16 · Center Section"
+                      aspectRatio="112 / 16"
                     >
                       <S2InteriorSideLed snapshot={activeSnapshot} bloom={bloom} />
                     </ScreenBezel>

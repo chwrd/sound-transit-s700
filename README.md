@@ -12,7 +12,7 @@ Switch between fleet families and display suites in the toolbar (or click any be
 
 ### Series 2 — Siemens S700 (`PIMS` / `Classic`)
 - **Overhead LCD (`16:3` ≈ `5.33:1`):** `PIMS` (jelly-bean 3-stop with symmetric `26% | 48% | 26%` strip, fixed `23%` left green `EXIT ←/→` overlay, and `23%` right yellow `Please Hold On` overlay shown 3s after door close / `EXIT` clears for 5s) or `Classic` (4-stop)
-- **Interior Side-Wall LED (`96:11`)** and **Side Exterior LED (`96:14`)**
+- **Interior Side-Wall LED (`112:16`, `7:1` matrix, 1-bit monochrome amber)** and **Side Exterior LED (`96:14`)**
 - **Front Exterior LED (`73:10`)** with leading (amber) / trailing (red) cab marker bars (`112×16` matrix + outer marker bars)
 - **Run # LED (`21:11`, 3-digit)** and **Door Jamb LEDs (`4:3`, blue closed / `~2.0 Hz` hard-blinking green opening / green open / `~2.0 Hz` hard-blinking red closing)**
 
@@ -126,4 +126,4 @@ Core line and UI colors follow Sound Transit's published brand/GTFS palette, whi
 ## Notes
 
 - Generated route data covers **39 total stops** across the **1 Line** (27 stops: Federal Way Downtown – Lynnwood City Center) and **2 Line** (26 stops: Downtown Redmond – Lynnwood City Center), including **14 shared spine stops** (with Pinehurst infill at NE 130th St).
-- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`10` test files, `99` tests).
+- Automated tests live in `tests/` and run with Vitest (`pnpm test`), covering pure helpers/data integrity, LED font rendering, S2 interior `112×16` LED font/state machine/canvas renderer, GPS speed estimation, GTFS-RT protobuf decoding, API routes, hooks, `ScreenBezel`, screen/app component invariants, display sizing invariants, and official/calibrated display colors & overlay behavior (`12` test files, `117` tests).
