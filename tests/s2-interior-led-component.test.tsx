@@ -4,6 +4,7 @@ import React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S2InteriorSideLed } from '@/components/screens/series-2/S2InteriorSideLed';
+import { S2_LED_COLORS } from '@/components/screens/series-2/s2InteriorLedFont';
 import type { TrainSnapshot } from '@/lib/types';
 
 function createMockCtx() {
@@ -115,6 +116,10 @@ describe('S2InteriorSideLed canvas renderer & lifecycle', () => {
     // Initial draw: 1 faceCanvas blit + >0 amber bloom halo sprite blits
     const drawImageWithBloom = (ctx.drawImage as ReturnType<typeof vi.fn>).mock.calls.length;
     expect(drawImageWithBloom).toBeGreaterThan(10);
+
+    // Verify unlit lenses and matrix face use dark off-state tones (never pale/white when off)
+    expect(S2_LED_COLORS.unlitLens).toBe('#171a20');
+    expect(S2_LED_COLORS.matrixFace).toBe('#0c0e12');
 
     // Disable bloom -> redraws with only the single faceCanvas blit (no halo sprites)
     (ctx.drawImage as ReturnType<typeof vi.fn>).mockClear();

@@ -19,13 +19,14 @@ export const S2_LED_KERNING = 1;
 export const S2_LED_TICK_MS = 16; // 62.5 px/s exact (1000 / 16.0)
 export const S2_LED_CELL_DIAMETER_RATIO = 0.6; // radius = 0.30 * cell_pitch
 
-// UNVERIFIED: unobserved calibrated surface colors from spec v3.0 Section 1 & 7.6.
+// UNVERIFIED: calibrated surface colors (lit amber matches spec v3.0;
+// unlit/backing use dark off-state diode tones so blank frames read as off, matching LedMatrixCanvas).
 export const S2_LED_COLORS = {
   lit: '#FF9E1B',
   litHighlight: '#FFE4A3',
-  unlitLens: '#C8C6BE',
-  matrixFace: '#3A3A38',
-  bezel: '#26282A',
+  unlitLens: '#171a20',
+  matrixFace: '#0c0e12',
+  bezel: '#181a1d',
   bloomRadiusCells: 0.9,
 } as const;
 

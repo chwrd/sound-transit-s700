@@ -60,7 +60,7 @@ function buildInputFromSnapshot(snapshot: BaseLedScreenProps['snapshot']): S2Led
  * - Verified event-driven state machine (static centered station name -> "Now entering:" ->
  *   "{LINE} to:" -> "Train is departing. Please hold on.") with HARD_CUT static->scroll and
  *   FINISH_THEN_PAUSE on scroll transitions.
- * - UNVERIFIED: calibrated surface hex palette (#FF9E1B, #C8C6BE, #3A3A38, #26282A) and
+ * - UNVERIFIED: calibrated surface hex palette (#FF9E1B, #171a20, #0c0e12, #181a1d) and
  *   synthesized glyphs/abbreviations outside the verified recording set.
  */
 export function S2InteriorSideLed({
@@ -104,14 +104,14 @@ export function S2InteriorSideLed({
     }
   }, [input, snapshot.timestamp, labelKey]);
 
-  // Dedicated 112x16 canvas renderer with daytime diffused pale unlit lenses.
+  // Dedicated 112x16 canvas renderer with dark unlit circular LED lenses.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
-    // Pre-render matte dark matrix face + pale circular unlit diffused LED lenses.
+    // Pre-render dark matrix face + dark unlit circular LED lenses.
     const faceCanvas = document.createElement('canvas');
     faceCanvas.width = CANVAS_WIDTH;
     faceCanvas.height = CANVAS_HEIGHT;
@@ -174,7 +174,7 @@ export function S2InteriorSideLed({
       }
       if (!hasLit) return;
 
-      // Soft emulator-only amber bloom spilling onto adjacent pale unlit lenses.
+      // Soft emulator-only amber bloom spilling onto adjacent unlit lenses.
       if (bloom) {
         const halfHalo = haloSize / 2;
         for (let row = 0; row < S2_LED_ROWS; row += 1) {
